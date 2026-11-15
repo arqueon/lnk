@@ -14,18 +14,45 @@ if [[ "${XDG_CURRENT_DESKTOP,,}" == *niri* ]]; then
     # With "per-monitor wallpaper" on, Dux refuses `set` ("Per-monitor mode
     # enabled. Use setFor(screenName, path) instead.") and still exits 0, so the
     # change was lost silently. In that mode, give every niri output the image.
-    out=$(dms ipc call wallpaper set "$WP" 2>&1)
-    if [[ "$out" == *"Per-monitor mode"* ]]; then
-        outputs=$(niri msg --json outputs 2>/dev/null | jq -r 'keys[]' 2>/dev/null)
-        if [ -z "$outputs" ]; then
-            notify-send -u critical "Variety" "No pude listar las pantallas de niri para poner el fondo" 2>/dev/null
+    #
+    # Al iniciar sesión Variety puede rotar antes de que el IPC de DMS esté
+    # listo; entonces DMS conserva una ruta que Variety ya borró y matugen
+    # falla con «Theme worker failed». Si el IPC falla (salida distinta de 0),
+    # se repite todo (`set` y, si toca, `setFor`) en segundo plano cada 2 s
+    # hasta 60 s, mientras la imagen siga existiendo.
+    set_dux_wallpaper() {
+        local out res screen outputs rc=0
+        out=$(dms ipc call wallpaper set "$WP" 2>&1) || { dux_error=$out; return 1; }
+        if [[ "$out" == *"Per-monitor mode"* ]]; then
+            outputs=$(niri msg --json outputs 2>/dev/null | jq -r 'keys[]' 2>/dev/null)
+            if [ -z "$outputs" ]; then
+                notify-send -u critical "Variety" "No pude listar las pantallas de niri para poner el fondo" 2>/dev/null
+            fi
+            for screen in $outputs; do
+                res=$(dms ipc call wallpaper setFor "$screen" "$WP" 2>&1) || { dux_error=$res; rc=1; continue; }
+                if [[ "$res" == ERROR* ]]; then
+                    notify-send -u critical "Variety" "Dux rechazó el fondo en $screen: $res" 2>/dev/null
+                fi
+            done
+        elif [[ "$out" == ERROR* ]]; then
+            notify-send -u critical "Variety" "Dux rechazó el fondo: $out" 2>/dev/null
         fi
-        for screen in $outputs; do
-            res=$(dms ipc call wallpaper setFor "$screen" "$WP" 2>&1)
-            [[ "$res" == ERROR* ]] && notify-send -u critical "Variety" "Dux rechazó el fondo en $screen: $res" 2>/dev/null
-        done
-    elif [[ "$out" == ERROR* ]]; then
-        notify-send -u critical "Variety" "Dux rechazó el fondo: $out" 2>/dev/null
+        return $rc
+    }
+
+    if ! set_dux_wallpaper; then
+        (
+            for _ in $(seq 1 30); do
+                sleep 2
+                [ -f "$WP" ] || exit 0
+                set_dux_wallpaper && exit 0
+            done
+            # Agotados los reintentos: avisar solo si Dux dio un error explícito.
+            if [[ "$dux_error" == ERROR* ]]; then
+                notify-send -u critical "Variety" "Dux rechazó el fondo: $dux_error" 2>/dev/null
+            fi
+        ) >/dev/null 2>&1 &
+        disown
     fi
 
     # Dux can replace settings.json atomically. Keeping the greeter group on it
