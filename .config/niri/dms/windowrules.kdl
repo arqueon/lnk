@@ -277,7 +277,7 @@ window-rule {
 
 // @id=wr_1784265651566717529 @name=Bitwarden
 window-rule {
-    match app-id="^Bitwarden$"
+    match app-id="^Bitwarden$" is-focused=true
     open-on-workspace "chat"
 }
 
@@ -448,6 +448,13 @@ window-rule {
 window-rule {
     match app-id="^chrome-droppedneedle.arqueonautis.org__-Default$"
     open-on-workspace "media"
+}
+
+// @id=wr_1795925831259479483 @name=bitwarden
+window-rule {
+    match app-id="^bitwarden$" is-focused=false
+    open-on-workspace "chat"
+    default-column-width { proportion 0.65; }
 }
 
 // @id=dms-window-opaque @name=DMS Window Opaque
