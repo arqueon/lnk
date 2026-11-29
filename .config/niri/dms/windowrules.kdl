@@ -275,12 +275,6 @@ window-rule {
     default-column-width { proportion 0.5; }
 }
 
-// @id=wr_1784265651566717529 @name=Bitwarden
-window-rule {
-    match app-id="^Bitwarden$" is-focused=true
-    open-on-workspace "chat"
-}
-
 // @id=wr_1784744730515316892 @name=com.anthropic.Claude
 window-rule {
     match app-id="^com.anthropic.Claude$" title="^Claude$"
@@ -452,7 +446,8 @@ window-rule {
 
 // @id=wr_1795925831259479483 @name=bitwarden
 window-rule {
-    match app-id="^bitwarden$" is-focused=false
+    match app-id="^bitwarden$"
+    open-focused true
     open-on-workspace "chat"
     default-column-width { proportion 0.65; }
 }

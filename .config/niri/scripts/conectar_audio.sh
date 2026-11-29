@@ -169,6 +169,16 @@ fi
 BT_ID="${MAC//:/_}"
 CARD_NAME="bluez_card.$BT_ID"
 
+# Evita ejecuciones simultáneas (p. ej. pulsar Mod+Alt+P dos veces): dos `bluetoothctl connect`
+# en paralelo pueden chocar y dejar trabado el endpoint A2DP de la barra.
+LOCK_FILE="${XDG_RUNTIME_DIR:-/tmp}/conectar_audio_bt.lock"
+exec 9>"$LOCK_FILE"
+if ! flock -n 9; then
+    echo "Ya hay una conexión Bluetooth en curso; ignorando ejecución duplicada."
+    notify "$NAME" "Conexión en curso, espera un momento..." low bluetooth
+    exit 0
+fi
+
 # 1. FAST PATH: ¿Ya está disponible el sink de audio?
 EXISTING_SINK=$(find_sink "$BT_ID")
 if [ -n "$EXISTING_SINK" ]; then
