@@ -152,6 +152,7 @@ window-rule {
 // @id=wr_1782849734565559021 @name=com.danklinux.dankcalendar
 window-rule {
     match app-id="^com.danklinux.dankcalendar$" title="^Event — Dank Calendar$"
+    open-focused true
     default-column-width { fixed 1060; }
     default-window-height { fixed 940; }
 }
