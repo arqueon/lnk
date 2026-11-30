@@ -17,7 +17,7 @@ El detalle de cada tema está en `~/.agents/rules/`. Lee el archivo indicado cua
 - Los repos viajan solo por git: al terminar, haz commit y push a su rama. No crees symlinks dentro de `~/Projects` ni clones en `~/Repos`. Para un repo nuevo, crea el remoto en sinope y dalo de alta con `repos alta`. → `proyectos-y-repos.md`
 
 ## Decisiones y VoBo
-- Lo que pide comparar, decidir, revisar una muestra, fijar alcance o dar VoBo se escribe en `.revision/<tema>-AAAA-MM-DD.md` dentro del proyecto y se abre con `plannotator annotate <archivo>` (por SSH, añade `--tailscale`). Anexa las respuestas literales y aplica solo lo autorizado. SmallDocs está retirado. → `plannotator-vobo.md`
+- Lo que pide comparar, decidir, revisar una muestra, fijar alcance o dar VoBo se escribe en `.revision/<tema>-AAAA-MM-DD.md` dentro del proyecto y se abre con `plannotator annotate <archivo>` (por SSH o para abrirlo en el celular, añade `--tailscale`). Anexa las respuestas literales y aplica solo lo autorizado. SmallDocs está retirado. → `plannotator-vobo.md`
 
 ## Herramientas por tema
 - Cloudflare: usa el CLI `cf` mediante `cf-arq @perfil`; confirma las escrituras con Rubén. → `cloudflare-cf.md`
