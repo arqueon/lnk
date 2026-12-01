@@ -20,6 +20,7 @@
 .config/herdr-app/mods/dux-triage
 .config/herdr-app/mods/preview-plus
 .config/kitty/kitty.conf
+.config/kitty/open-actions.conf
 .config/matugen/config.toml
 .config/matugen/templates/fuzzel-colors.ini
 .config/matugen/templates/herdr-app-theme.json

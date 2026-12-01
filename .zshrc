@@ -286,7 +286,7 @@ if (( $+commands[tree] )); then
 fi
 
 # Listados y navegacion.
-alias ls='ls --color=auto'
+alias ls='ls --color=auto --hyperlink=auto'
 alias la='ls -a'
 alias ll='ls -alFh'
 alias l='ls'
@@ -296,9 +296,9 @@ alias cd..='cd ..'
 alias pdw='pwd'
 
 if (( $+commands[eza] )); then
-  alias ls='eza'
-  alias xls='eza -a --icons --color=always --group-directories-first'
-  alias xll='eza -lag --icons --color=always --group-directories-first --octal-permissions'
+  alias ls='eza --hyperlink=auto'
+  alias xls='eza -a --icons --color=always --hyperlink=auto --group-directories-first'
+  alias xll='eza -lag --icons --color=always --hyperlink=auto --group-directories-first --octal-permissions'
 fi
 
 if (( $+commands[bat] )); then

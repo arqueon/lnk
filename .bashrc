@@ -32,7 +32,7 @@ bind "set completion-ignore-case on"
 ### ALIASES ###
 
 #list
-alias ls='ls --color=auto'
+alias ls='ls --color=auto --hyperlink=auto'
 alias la='ls -a'
 alias ll='ls -alFh'
 alias l='ls'
