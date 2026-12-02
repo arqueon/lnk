@@ -41,7 +41,8 @@ environment {
     TERMINAL "kitty"
     BROWSER null // el manejo de enlaces lo hace dms-open.desktop (ver startup.kdl)
     CHROME_EXECUTABLE "google-chrome-stable"
-    EDITOR "subl"
+    EDITOR "zeditor --wait"
+    VISUAL "zeditor --wait"
     XDG_SCREENSHOTS_DIR "$HOME/Pictures/Screenshots"
 
     // ── Juegos / overlay ──

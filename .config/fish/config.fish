@@ -55,7 +55,16 @@ set -U fish_user_paths $HOME/.bin $HOME/.local/bin $HOME/Applications $fish_user
 
 # sets tools
 set -x EDITOR nano
-set -x VISUAL nano
+if command -sq zeditor
+    alias zed="zeditor"
+    if set -q WAYLAND_DISPLAY; or set -q DISPLAY
+        set -x VISUAL "zeditor --wait"
+    else
+        set -x VISUAL nano
+    end
+else
+    set -x VISUAL nano
+end
 #set -x TERM alacritty
 # Sets the terminal type for proper colors
 set TERM "xterm-256color"
@@ -452,9 +461,14 @@ alias lpacman="bat /var/log/pacman.log"
 alias lxorg="bat /var/log/Xorg.0.log"
 alias lxorgo="bat /var/log/Xorg.0.log.old"
 
-#reading logs with sublime-text-4
-alias scal="subl /var/log/Calamares.log"
-alias spac="subl /etc/pacman.conf"
+#reading logs with zed (fallback sublime-text-4)
+if command -sq zeditor
+    alias scal="zeditor /var/log/Calamares.log"
+    alias spac="zeditor /etc/pacman.conf"
+else
+    alias scal="subl /var/log/Calamares.log"
+    alias spac="subl /etc/pacman.conf"
+end
 
 #gpg
 #verify signature for isos

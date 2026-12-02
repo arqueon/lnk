@@ -42,7 +42,16 @@ if (( $+commands[lnk] )) && [[ ! -f "$HOME/.local/share/zsh/site-functions/_lnk"
 fi
 
 export EDITOR=nano
-export VISUAL=nano
+if (( $+commands[zeditor] )); then
+  alias zed='zeditor'
+  if [[ -n "$WAYLAND_DISPLAY" || -n "$DISPLAY" ]]; then
+    export VISUAL='zeditor --wait'
+  else
+    export VISUAL=nano
+  fi
+else
+  export VISUAL=nano
+fi
 export FZF_DEFAULT_OPTS='--color=16,header:13,info:5,pointer:3,marker:9,spinner:1,prompt:5,fg:7,hl:14,fg+:3,hl+:9 --inline-info --tiebreak=end,length --bind=shift-tab:toggle-down,tab:toggle-up'
 export MANPAGER="sh -c 'col -bx | bat -l man -p'"
 export MANROFFOPT='-c'
@@ -485,8 +494,13 @@ alias lcalamares='bat /var/log/Calamares.log'
 alias lpacman='bat /var/log/pacman.log'
 alias lxorg='bat /var/log/Xorg.0.log'
 alias lxorgo='bat /var/log/Xorg.0.log.old'
-alias scal='subl /var/log/Calamares.log'
-alias spac='subl /etc/pacman.conf'
+if (( $+commands[zeditor] )); then
+  alias scal='zeditor /var/log/Calamares.log'
+  alias spac='zeditor /etc/pacman.conf'
+else
+  alias scal='subl /var/log/Calamares.log'
+  alias spac='subl /etc/pacman.conf'
+fi
 alias rvariety='edu-remove-variety'
 alias rkmix='edu-remove-kmix'
 alias rconky='edu-remove-conky'

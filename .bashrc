@@ -1,7 +1,16 @@
 ### EXPORT ###
 export PATH="$HOME/.local/bin:$PATH"
 export EDITOR='nano'
-export VISUAL='nano'
+if command -v zeditor >/dev/null 2>&1; then
+  alias zed='zeditor'
+  if [[ -n "$WAYLAND_DISPLAY" || -n "$DISPLAY" ]]; then
+    export VISUAL='zeditor --wait'
+  else
+    export VISUAL='nano'
+  fi
+else
+  export VISUAL='nano'
+fi
 export HISTCONTROL=ignoreboth:erasedups
 export PAGER='most'
 
@@ -298,9 +307,14 @@ alias lpacman="bat /var/log/pacman.log"
 alias lxorg="bat /var/log/Xorg.0.log"
 alias lxorgo="bat /var/log/Xorg.0.log.old"
 
-#reading logs with sublime-text-4
-alias scal="subl /var/log/Calamares.log"
-alias spac="subl /etc/pacman.conf"
+#reading logs with zed (fallback sublime-text-4)
+if command -v zeditor >/dev/null 2>&1; then
+  alias scal="zeditor /var/log/Calamares.log"
+  alias spac="zeditor /etc/pacman.conf"
+else
+  alias scal="subl /var/log/Calamares.log"
+  alias spac="subl /etc/pacman.conf"
+fi
 
 #gpg
 #verify signature for isos
