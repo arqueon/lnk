@@ -1,0 +1,85 @@
+{
+  "telemetry": {
+    "diagnostics": false,
+    "metrics": false
+  },
+  "theme": {
+    "mode": "system",
+    "light": "DankShell Light",
+    "dark": "DankShell Dark"
+  },
+  "ui_font_family": "Fira Sans",
+  "ui_font_size": 15,
+  "buffer_font_family": "Inconsolata",
+  "buffer_font_size": 15,
+  "markdown_preview": {
+    "open_markdown_files_in_preview": true,
+    "font_family": "Fira Sans",
+    "font_size": 16,
+    "code_font_family": "Inconsolata",
+    "heading_font_weight": 600,
+    "limit_content_width": true,
+    "max_width": 860
+  },
+  "soft_wrap": "editor_width",
+  "tab_size": 4,
+  "format_on_save": "off",
+  "autosave": "off",
+  "auto_install_extensions": {
+    "kdl": true,
+    "qml": true,
+    "toml": true,
+    "html": true,
+    "dockerfile": true,
+    "docker-compose": true,
+    "ini": true,
+    "fish": true,
+    "git-firefly": true,
+    "sql": true,
+    "csv": true,
+    "xml": true,
+    "log": true,
+    "quarto": true,
+    "latex": true,
+    "nix": true,
+    "nginx": true
+  },
+  "file_types": {
+    "INI": [
+      "*.service",
+      "*.timer",
+      "*.socket",
+      "*.target",
+      "*.desktop",
+      "*.conf"
+    ],
+    "JSONC": [
+      "**/.zed/*.json",
+      "**/.vscode/**/*.json",
+      "**/{zed,Zed}/{settings,keymap,tasks,debug}.json",
+      "tsconfig*.json"
+    ]
+  },
+  "languages": {
+    "Markdown": {
+      "soft_wrap": "editor_width",
+      "tab_size": 2,
+      "remove_trailing_whitespace_on_save": false
+    },
+    "Python": {
+      "tab_size": 4
+    },
+    "YAML": {
+      "tab_size": 2
+    },
+    "JSON": {
+      "tab_size": 2
+    },
+    "JSONC": {
+      "tab_size": 2
+    },
+    "TOML": {
+      "tab_size": 2
+    }
+  }
+}

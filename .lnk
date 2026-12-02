@@ -84,6 +84,7 @@
 .config/variety/variety.conf
 .config/xdg-desktop-portal/portals.conf
 .config/yay
+.config/zed/settings.json
 .face
 .local/bin/fastfetch-format
 .local/bin/ferdium-modo
