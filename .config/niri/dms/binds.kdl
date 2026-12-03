@@ -144,7 +144,8 @@ binds {
     Mod+Ctrl+I         { move-column-to-workspace-up; }
 
     // === Workspace Management ===
-    Ctrl+Shift+R hotkey-overlay-title="Rename Workspace" {
+    // Desviación intencional de la plantilla DMS: Ctrl+Shift+R sin Mod interfería con apps (Niri no soporta unbind).
+    Mod+Ctrl+Shift+R hotkey-overlay-title="Rename Workspace" {
         spawn "dms" "ipc" "call" "workspace-rename" "open";
     }
 
