@@ -1,0 +1,54 @@
+// ═══ user.kdl (POR-HOST: casa) ═══
+// Solo lo específico de casa; lo compartido vive en user-common.kdl.
+// Último include de config.kdl: gana a todo.
+
+window-rule {
+    match app-id="google-chrome"
+    default-column-width { proportion 0.5; }
+    open-focused true
+}
+
+window-rule {
+    match app-id="firefox"
+    default-column-width { proportion 0.5; }
+    open-focused true
+}
+
+/- window-rule {
+    match app-id=r#"^(firefox|org\.mozilla\.firefox)(-.*)?$"#
+    match app-id=r#"^google-chrome(-.*)?$"#
+    match app-id=r#"^com\.google\.Chrome(-.*)?$"#
+    open-on-workspace "web"
+}
+
+
+window-rule {
+    match app-id="hermes-broker-unlock"
+    open-floating true
+    default-column-width { fixed 680; }
+    default-window-height { fixed 260; }
+    open-focused true
+}
+
+window-rule {
+    match app-id=r#"^[Tt]rilium.*$"#
+    open-on-workspace "notes"
+    default-column-width { proportion 1.0; }
+    open-maximized true
+}
+
+// ── Arranque de notas: Trilium Notes (sustituye a Logseq DB) ──
+spawn-sh-at-startup "exec ~/.config/niri/scripts/launch-trilium.sh"
+
+// ── Binds propios ──
+binds {
+    Mod+F1 { spawn "firefox"; }
+    Mod+Shift+Return { spawn "strata"; }
+    Mod+Alt+F1 { spawn-sh "~/.config/niri/scripts/run_chrome.sh"; }
+    Mod+Shift+F2 repeat=false hotkey-overlay-title="Apps de Google por cuenta" { spawn "~/.config/niri/scripts/launch-google-apps-menu.sh"; }
+    Mod+F4 hotkey-overlay-title="Trilium Notes" { spawn "~/.config/niri/scripts/launch-trilium.sh"; }
+    Mod+Ctrl+X hotkey-overlay-title="Conexiones SSH (casa/oficina/laptop)" { spawn "~/.config/niri/scripts/launch-ssh-menu.sh"; }
+    Mod+Shift+F5 hotkey-overlay-title="Sincronizar Palestina (Zettlr / Git)" { spawn "~/.config/niri/scripts/sync-palestina.sh"; }
+    Mod+F7 { spawn "env" "GDK_BACKEND=x11" "virt-manager" "--connect" "qemu:///system" "--show-domain-console" "win11"; }
+    Mod+Ctrl+Shift+F10 hotkey-overlay-title="Desbloquear Broker Moodle de Hermes" { spawn "~/.config/niri/scripts/hermes-bw-moodle-unlock.sh"; }
+}

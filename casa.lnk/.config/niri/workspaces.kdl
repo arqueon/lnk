@@ -20,19 +20,19 @@ workspace "media" {
     open-on-output "DP-2"
 }
 
-// ── HDMI-A-1 (secundario): comunicación y referencia ──
+// ── HDMI-A-2 (secundario): comunicación y referencia ──
 workspace "chat" {
-    open-on-output "HDMI-A-1"
+    open-on-output "HDMI-A-2"
 }
 workspace "files" {
-    open-on-output "HDMI-A-1"
+    open-on-output "HDMI-A-2"
 }
 workspace "ref" {
-    open-on-output "HDMI-A-1"
+    open-on-output "HDMI-A-2"
 }
 workspace "notes" {
-    open-on-output "HDMI-A-1"
+    open-on-output "HDMI-A-2"
 }
 workspace "virt" {
-    open-on-output "HDMI-A-1"
+    open-on-output "HDMI-A-2"
 }

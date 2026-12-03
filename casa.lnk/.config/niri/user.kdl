@@ -52,3 +52,11 @@ binds {
     Mod+F7 { spawn "env" "GDK_BACKEND=x11" "virt-manager" "--connect" "qemu:///system" "--show-domain-console" "win11"; }
     Mod+Ctrl+Shift+F10 hotkey-overlay-title="Desbloquear Broker Moodle de Hermes" { spawn "~/.config/niri/scripts/hermes-bw-moodle-unlock.sh"; }
 }
+
+// 2026-12-01 RTX 5070 Ti: con la iGPU 610M cargando primero, el Sceptre F27
+// (HDMI de la RTX) se llama HDMI-A-2 en casa. dms/windowrules.kdl es compartido
+// con cachyos-ofi (allí sigue siendo HDMI-A-1), así que se sobrescribe aquí.
+window-rule {
+    match app-id="^com.danklinux.dankcalendar$"
+    open-on-output "HDMI-A-2"
+}

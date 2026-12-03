@@ -169,13 +169,6 @@ window-rule {
     default-column-width { fixed 350; }
 }
 
-// @id=wr_1783017359726740902 @name=Tine
-window-rule {
-    match app-id="^Tine$"
-    open-maximized true
-    open-on-workspace "notes"
-}
-
 // @id=wr_1783185082670020499 @name=org.kde.dolphin
 window-rule {
     match app-id="^org.kde.dolphin$"
@@ -185,12 +178,6 @@ window-rule {
 // @id=wr_1783185256560730602 @name=claude-desktop
 window-rule {
     match app-id="^claude-desktop$"
-    open-on-workspace "agents"
-}
-
-// @id=wr_1783185274171212210 @name=antigravity-ide
-window-rule {
-    match app-id="^antigravity-ide$"
     open-on-workspace "agents"
 }
 
@@ -429,6 +416,7 @@ window-rule {
 // @id=wr_1794805478066305917 @name=dev.duxlabs.calendar
 window-rule {
     match app-id="^dev.duxlabs.calendar$"
+    open-focused true
     open-on-workspace "chat"
     default-column-width { proportion 0.65; }
 }
