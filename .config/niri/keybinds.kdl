@@ -53,7 +53,6 @@ binds {
     Mod+Ctrl+N { spawn "newsflash"; }
     Mod+Ctrl+M { spawn-sh "~/.config/niri/scripts/run_stream.sh"; }
     Mod+Alt+M { spawn "~/.config/niri/scripts/ejecutar_music.sh"; }
-    Ctrl+Alt+P { spawn "pamac-manager"; }
     Mod+B hotkey-overlay-title="Bitwarden" { spawn-sh "command -v bitwarden >/dev/null 2>&1 && exec bitwarden || exec bitwarden-desktop"; }
 
     // ── DMS: shell, tema y utilidades ──
