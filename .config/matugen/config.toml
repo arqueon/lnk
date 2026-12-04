@@ -35,3 +35,11 @@ input_path = '~/.config/matugen/templates/quarto-matugen-light.scss'
 output_path = '~/.config/quarto/themes/matugen-light.scss'
 
 
+[templates.orca_theme]
+input_path = '~/.config/matugen/templates/orca-theme.json'
+output_path = '~/.local/share/orca-dux-matugen/themes/dux-matugen.json'
+
+[templates.orca_terminal]
+input_path = '~/.config/matugen/templates/orca-terminal.json'
+output_path = '~/.local/share/orca-dux-matugen/terminal/dux-matugen.json'
+

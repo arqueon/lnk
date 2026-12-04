@@ -10,7 +10,23 @@ if [[ "${XDG_CURRENT_DESKTOP,,}" == *niri* ]]; then
     # and future output and regenerates the palette with the user's spec,
     # scheme, contrast and smart mode. Pre-generating here ran matugen twice and
     # could contradict smart mode, so the script no longer does it.
-    dms ipc call wallpaper set "$WP"
+    #
+    # With "per-monitor wallpaper" on, Dux refuses `set` ("Per-monitor mode
+    # enabled. Use setFor(screenName, path) instead.") and still exits 0, so the
+    # change was lost silently. In that mode, give every niri output the image.
+    out=$(dms ipc call wallpaper set "$WP" 2>&1)
+    if [[ "$out" == *"Per-monitor mode"* ]]; then
+        outputs=$(niri msg --json outputs 2>/dev/null | jq -r 'keys[]' 2>/dev/null)
+        if [ -z "$outputs" ]; then
+            notify-send -u critical "Variety" "No pude listar las pantallas de niri para poner el fondo" 2>/dev/null
+        fi
+        for screen in $outputs; do
+            res=$(dms ipc call wallpaper setFor "$screen" "$WP" 2>&1)
+            [[ "$res" == ERROR* ]] && notify-send -u critical "Variety" "Dux rechazó el fondo en $screen: $res" 2>/dev/null
+        done
+    elif [[ "$out" == ERROR* ]]; then
+        notify-send -u critical "Variety" "Dux rechazó el fondo: $out" 2>/dev/null
+    fi
 
     # Dux can replace settings.json atomically. Keeping the greeter group on it
     # means the next logout still finds a readable config. The greeter takes the
