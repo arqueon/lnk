@@ -313,13 +313,6 @@ window-rule {
     open-on-workspace "notes"
 }
 
-// @id=wr_1789755023753021391 @name=orca
-window-rule {
-    match app-id="^orca$"
-    open-maximized true
-    open-on-workspace "agents2"
-}
-
 // @id=wr_1789932880197562729 @name=aonsoku
 window-rule {
     match app-id="^aonsoku$"
@@ -439,6 +432,14 @@ window-rule {
     open-focused true
     open-on-workspace "chat"
     default-column-width { proportion 0.65; }
+}
+
+// @id=wr_1796329962445175554 @name=orca
+window-rule {
+    match app-id="^orca$"
+    open-maximized true
+    open-focused true
+    open-on-workspace "agents2"
 }
 
 // @id=dms-window-opaque @name=DMS Window Opaque
