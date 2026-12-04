@@ -46,7 +46,9 @@ reiniciar_ferdium() {
     systemctl --user stop ferdium-app.service 2>/dev/null || true
     pkill -f "/opt/ferdium-bin/" 2>/dev/null || true
     sleep 1
-    systemd-run --user --unit=ferdium-app /usr/bin/ferdium >/dev/null 2>&1
+    FERDIUM_BIN="$HOME/.local/bin/ferdium"
+    [ -x "$FERDIUM_BIN" ] || FERDIUM_BIN="/usr/bin/ferdium"
+    systemd-run --user --unit=ferdium-app "$FERDIUM_BIN" >/dev/null 2>&1
     echo "✓ Ferdium reiniciado."
 }
 

@@ -19,7 +19,7 @@ spawn-sh-at-startup "[ \"$HOSTNAME\" = abdel-lite -o \"$HOSTNAME\" = star-lite ]
 // sdoc library: movido a systemd (sdoc-library.service, en lnk) para tener
 // Restart=on-failure. En un host nuevo: systemctl --user enable --now sdoc-library
 // spawn-at-startup "~/.config/niri/scripts/sdoc-open.sh"
-spawn-sh-at-startup "[ \"$HOSTNAME\" = abdel-lite -o \"$HOSTNAME\" = star-lite ] || exec ferdium"
+spawn-sh-at-startup "[ \"$HOSTNAME\" = abdel-lite -o \"$HOSTNAME\" = star-lite ] || { [ -x \"$HOME/.local/bin/ferdium\" ] && exec \"$HOME/.local/bin/ferdium\" || exec ferdium; }"
 spawn-sh-at-startup "[ \"$HOSTNAME\" = abdel-lite -o \"$HOSTNAME\" = star-lite ] || exec zotero"
 spawn-sh-at-startup "sleep 10 && exec variety"
 // herdr-app: reanuda los agentes (Claude/Pi/Codex…) que seguían vivos al reiniciar,

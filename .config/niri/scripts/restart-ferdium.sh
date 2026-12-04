@@ -25,7 +25,9 @@ export XDG_RUNTIME_DIR=/run/user/$(id -u)
 
 # 3. Lanzar usando 'setsid' para que el proceso sea totalmente independiente de Niri
 echo "Lanzando Ferdium..."
-setsid /usr/bin/ferdium > /dev/null 2>&1 &
+FERDIUM_BIN="$HOME/.local/bin/ferdium"
+[ -x "$FERDIUM_BIN" ] || FERDIUM_BIN="/usr/bin/ferdium"
+setsid "$FERDIUM_BIN" > /dev/null 2>&1 &
 
 echo "Script finalizado con éxito."
 exit 0

@@ -21,7 +21,7 @@ binds {
     // ── Lanzadores: teclas de función (F1-F12 = apps principales) ──
     Mod+F1 { spawn-sh "~/.config/niri/scripts/run_chrome.sh"; }
     Mod+Alt+F1 { spawn-sh "firefox"; }
-    Mod+F2 { spawn "ferdium"; }
+    Mod+F2 { spawn-sh "[ -x \"$HOME/.local/bin/ferdium\" ] && exec \"$HOME/.local/bin/ferdium\" || exec ferdium"; }
     Mod+Alt+F2 { spawn "dcal"; }
     Mod+Ctrl+F2 hotkey-overlay-title="Ferdium: Modo Local / Nube" { spawn "~/.config/niri/scripts/launch-ferdium-menu.sh"; }
     Mod+F3 { spawn "zotero"; }

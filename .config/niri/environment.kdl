@@ -30,7 +30,7 @@ environment {
     // gtk3 como base; dmsThemeSync puede redefinirlo en dms-theme-sync.kdl
     QT_QPA_PLATFORMTHEME "gtk3"
     QT_QPA_PLATFORMTHEME_QT6 "gtk3"
-    XDG_MENU_PREFIX "plasma-"
+    XDG_MENU_PREFIX "arch-"
 
     // ── DMS ──
     // NO poner DMS_RUN_GREETER aquí: si niri lanza DMS (p. ej. `dms restart`)
