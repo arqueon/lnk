@@ -3,36 +3,36 @@
 // (comunes y de dms/windowrules.kdl) referencian estos nombres:
 // si se renombra uno aquí, actualizar también las reglas.
 
-// ── DP-2 (ultrawide principal): trabajo activo ──
+// ── Sceptre O34 (ultrawide principal, iGPU): trabajo activo ──
 workspace "web" {
-    open-on-output "DP-2"
+    open-on-output "Sceptre Tech Inc Sceptre O34 Unknown"
 }
 workspace "agents" {
-    open-on-output "DP-2"
+    open-on-output "Sceptre Tech Inc Sceptre O34 Unknown"
 }
 workspace "agents2" {
-    open-on-output "DP-2"
+    open-on-output "Sceptre Tech Inc Sceptre O34 Unknown"
 }
 workspace "write" {
-    open-on-output "DP-2"
+    open-on-output "Sceptre Tech Inc Sceptre O34 Unknown"
 }
 workspace "media" {
-    open-on-output "DP-2"
+    open-on-output "Sceptre Tech Inc Sceptre O34 Unknown"
 }
 
-// ── HDMI-A-2 (secundario): comunicación y referencia ──
+// ── Sceptre F27 (secundario, iGPU): comunicación y referencia ──
 workspace "chat" {
-    open-on-output "HDMI-A-2"
+    open-on-output "Sceptre Tech Inc Sceptre F27 0x00000001"
 }
 workspace "files" {
-    open-on-output "HDMI-A-2"
+    open-on-output "Sceptre Tech Inc Sceptre F27 0x00000001"
 }
 workspace "ref" {
-    open-on-output "HDMI-A-2"
+    open-on-output "Sceptre Tech Inc Sceptre F27 0x00000001"
 }
 workspace "notes" {
-    open-on-output "HDMI-A-2"
+    open-on-output "Sceptre Tech Inc Sceptre F27 0x00000001"
 }
 workspace "virt" {
-    open-on-output "HDMI-A-2"
+    open-on-output "Sceptre Tech Inc Sceptre F27 0x00000001"
 }

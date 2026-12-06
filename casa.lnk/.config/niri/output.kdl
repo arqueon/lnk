@@ -1,16 +1,16 @@
 // ═══ output.kdl (POR-HOST: casa) ═══
-// Monitores físicos de este equipo. DP-2 = Sceptre O34 ultrawide
-// (principal, a la derecha); HDMI-A-2 = Sceptre F27 (secundario,
-// a la izquierda). Las barras DMS se asignan por monitor en
-// ~/.config/DankMaterialShell/settings.json (screenPreferences).
+// Identificados por EDID (make model serial) para ser inmunes a cambios
+// de numeración DRM entre reinicios (DP-1/HDMI-A-1 vs DP-4/HDMI-A-2)
+// cuando coexisten amdgpu (iGPU 610M) y nvidia_drm (RTX 5070 Ti).
+// Sceptre O34 = ultrawide principal (derecha); Sceptre F27 = secundario (izquierda).
 
-output "DP-2" {
+output "Sceptre Tech Inc Sceptre O34 Unknown" {
     mode "3440x1440@165.001"
     scale 1.22
     position x=1920 y=0
 }
 
-output "HDMI-A-2" {
+output "Sceptre Tech Inc Sceptre F27 0x00000001" {
     mode "1920x1080@60.000"
     scale 1.0
     position x=0 y=0

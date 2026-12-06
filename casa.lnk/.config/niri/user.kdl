@@ -53,10 +53,17 @@ binds {
     Mod+Ctrl+Shift+F10 hotkey-overlay-title="Desbloquear Broker Moodle de Hermes" { spawn "~/.config/niri/scripts/hermes-bw-moodle-unlock.sh"; }
 }
 
-// 2026-12-01 RTX 5070 Ti: con la iGPU 610M cargando primero, el Sceptre F27
-// (HDMI de la RTX) se llama HDMI-A-2 en casa. dms/windowrules.kdl es compartido
-// con cachyos-ofi (allí sigue siendo HDMI-A-1), así que se sobrescribe aquí.
+// 2026-12-05 iGPU Radeon 610M: renderizar el compositor en la iGPU (card1/renderD128)
+// para dejar los 16 GiB de VRAM de la RTX 5070 Ti libres para IA/CUDA/render.
+// Se conserva honor-xdg-activation-with-invalid-serial de layout.kdl.
+debug {
+    honor-xdg-activation-with-invalid-serial
+    render-drm-device "/dev/dri/by-path/pci-0000:0d:00.0-render"
+}
+
+// Sobrescribe dms/windowrules.kdl compartido usando el nombre EDID del F27
+// para no depender de si el conector DRM se numera HDMI-A-1 o HDMI-A-2.
 window-rule {
     match app-id="^com.danklinux.dankcalendar$"
-    open-on-output "HDMI-A-2"
+    open-on-output "Sceptre Tech Inc Sceptre F27 0x00000001"
 }
