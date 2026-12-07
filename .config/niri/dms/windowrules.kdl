@@ -442,6 +442,21 @@ window-rule {
     open-on-workspace "agents2"
 }
 
+// @id=wr_1796507556529437205 @name=org.arqueon.duxmail
+window-rule {
+    match app-id="^org.arqueon.duxmail$"
+    open-on-workspace "chat"
+    default-column-width { proportion 0.8; }
+}
+
+// @id=wr_1796509994364788067 @name=dev.duxlabs.files
+window-rule {
+    match app-id="^dev.duxlabs.files$"
+    open-maximized true
+    open-focused true
+    open-on-workspace "files"
+}
+
 // @id=dms-window-opaque @name=DMS Window Opaque
 window-rule {
     match app-id="^(dev\\.duxlabs\\.shell|com\\.danklinux\\.dms)$"
