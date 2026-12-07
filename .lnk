@@ -39,7 +39,6 @@
 .config/niri/data/homelab-services.json
 .config/niri/data/nas-btb-services.tsv
 .config/niri/data/sinope-services.tsv
-.config/niri/dms/binds.kdl
 .config/niri/dms/windowrules.kdl
 .config/niri/environment.kdl
 .config/niri/keybinds.kdl
