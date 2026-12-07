@@ -9,10 +9,12 @@
 //      input, output, workspaces, user. Cambios solo para ese equipo.
 //   3. AUTOGENERADOS por DMS (dms/*.kdl): colors, layout, wpblur, alttab,
 //      outputs y cursor se REGENERAN solos (no editar, no sincronizar).
-//      dms/binds.kdl: copia fiel de la plantilla oficial de DMS, compartida
-//      vía lnk; NO se edita a mano (los overrides van en user-common.kdl /
-//      user.kdl). Actualizarla comparando con la plantilla embebida en el
-//      binario dms tras actualizar el paquete.
+//      dms/binds.kdl: copia fiel de la plantilla oficial de DMS; desde
+//      2026-12-07 es archivo LOCAL por host (sacado de lnk: solo se
+//      compartía por cambios de la plantilla). NO se edita a mano (los
+//      overrides van en user-common.kdl / user.kdl); actualizarla
+//      comparando con la plantilla embebida en el binario dms tras
+//      actualizar el paquete.
 //      dms/windowrules.kdl: el ÚNICO de dms/ editable (reglas creadas desde
 //      la UI de DMS; conservar los marcadores @id).
 //   4. dms-theme-sync.kdl: autogenerado (plugin dmsThemeSync) y local a
