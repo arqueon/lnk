@@ -115,3 +115,10 @@ layout {
         inactive-color "#413737"
     }
 }
+
+// Navegadores de agentes (2026-12-06, decisión de Rubén): los agentes lanzan Chrome con
+// --class=agente-navegador y esas ventanas se abren sin quitarle el foco a Rubén.
+window-rule {
+    match app-id="^agente-navegador$"
+    open-focused false
+}
