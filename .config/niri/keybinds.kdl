@@ -35,7 +35,6 @@ binds {
     Mod+F9 { spawn "jdownloader"; }
     Mod+Alt+F9 hotkey-overlay-title="Media download apps" { spawn "~/.config/niri/scripts/launch-media-apps.sh"; }
     Mod+F10 { spawn "~/.config/niri/scripts/launch-anytype.sh"; }
-    Mod+Alt+F10 hotkey-overlay-title="Orca Desktop" { spawn-sh "if [ -x \"$HOME/.local/bin/orca-wayland\" ]; then exec \"$HOME/.local/bin/orca-wayland\"; else exec stably-orca; fi"; }
     Mod+Shift+F10 hotkey-overlay-title="Interfaces remotas de Hermes" { spawn "~/.config/niri/scripts/launch-hermes.sh"; }
     Mod+Ctrl+F10 hotkey-overlay-title="Herder" { spawn "herdr-app"; }
     Mod+F11 hotkey-overlay-title="Home Assistant" { spawn-sh "~/.config/niri/scripts/run_chrome.sh --app=https://ha.arqueonautis.org/casa-vistosa/principal"; }
