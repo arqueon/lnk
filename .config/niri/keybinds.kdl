@@ -48,6 +48,7 @@ binds {
 
     // ── Servicios Homelab: menú único por categorías + Hosts ▸ (Sinope y NAS-BTB); Mod+Ctrl+B libre desde 2026-10-24 ──
     Mod+Ctrl+S hotkey-overlay-title="Servicios (Sinope y NAS-BTB)" { spawn "~/.config/niri/scripts/launch-homelab-menu.sh"; }
+    Mod+Ctrl+A hotkey-overlay-title="Claude Code: rotar cuenta" { spawn "~/.config/niri/scripts/launch-claude-cuenta-menu.sh"; }
 
     // ── Otras apps ──
     Mod+Ctrl+N { spawn "newsflash"; }

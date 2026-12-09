@@ -2,15 +2,16 @@
 """Gestor de cuentas de Claude Code para rotar entre personal, udg1 y udg2.
 
 Uso:
-  claude-cuenta [estado]              Muestra las cuentas, cuál está activa y su estado de sesión
-  claude-cuenta actual                Imprime solo el nombre de la cuenta activa
+  claude-cuenta [estado] [--json]        Muestra las cuentas, cuál está activa y su estado de sesión
+  claude-cuenta actual                   Imprime solo el nombre de la cuenta activa
   claude-cuenta usar <cuenta> [--force]  Cambia la cuenta activa por defecto para todo claude nuevo
-  claude-cuenta login <cuenta>        Prepara el directorio/MCPs e inicia sesión interactiva
-  claude-cuenta sync-mcp              Sincroniza symlinks compartidos y mcpServers desde ~/.claude
+  claude-cuenta login <cuenta>           Prepara el directorio/MCPs e inicia sesión interactiva
+  claude-cuenta sync-mcp | sync          Sincroniza symlinks (config + historial) y mcpServers desde ~/.claude
 """
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 import shutil
@@ -27,6 +28,8 @@ CFG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", str(HOME / ".config"))) / "clau
 MAPA_FILE = CFG_DIR / "mapa.conf"
 ACTIVA_FILE = CFG_DIR / "activa"
 
+# Configuración compartida + historial de sesiones (mismo enfoque que Orca para permitir
+# continuar una conversación con `claude --continue` / `--resume` tras rotar de cuenta).
 SHARED_ITEMS = (
     "CLAUDE.md",
     "settings.json",
@@ -36,6 +39,13 @@ SHARED_ITEMS = (
     "commands",
     "hooks",
     "plugins",
+    "projects",
+    "history.jsonl",
+    "file-history",
+    "plans",
+    "session-env",
+    "paste-cache",
+    "shell-snapshots",
 )
 
 PERSONAL_EMAIL = "arqueonautis@gmail.com"
@@ -142,7 +152,7 @@ def ensure_config() -> tuple[dict[str, Path], str]:
 
 
 def sync_profile(target_dir: Path) -> tuple[int, int, list[str]]:
-    """Crea el directorio secundario, enlaza archivos compartidos y sincroniza mcpServers."""
+    """Crea el directorio secundario, enlaza archivos/historial compartidos y sincroniza mcpServers."""
     if target_dir.resolve() == BASE_CLAUDE_DIR.resolve():
         return (0, 0, [])
 
@@ -162,8 +172,16 @@ def sync_profile(target_dir: Path) -> tuple[int, int, list[str]]:
                 links_ok += 1
             else:
                 warnings.append(f"{dst}: symlink apunta a {os.readlink(dst)} (se conserva)")
+        elif dst.is_dir():
+            try:
+                next(dst.iterdir())
+                warnings.append(f"{dst}: directorio no vacío propio (no se sobrescribe)")
+            except StopIteration:
+                dst.rmdir()
+                dst.symlink_to(src)
+                links_ok += 1
         elif dst.exists():
-            warnings.append(f"{dst}: existe como archivo/carpeta propia (no se sobrescribe)")
+            warnings.append(f"{dst}: existe como archivo propio (no se sobrescribe)")
         else:
             dst.symlink_to(src)
             links_ok += 1
@@ -207,49 +225,141 @@ def sync_profile(target_dir: Path) -> tuple[int, int, list[str]]:
     return (links_ok, mcp_count, warnings)
 
 
-def format_expiry(iso_str: str | None) -> str:
+def parse_expiry(iso_str: str | None) -> tuple[str, bool]:
     if not iso_str:
-        return ""
+        return ("", False)
     try:
         dt = datetime.fromisoformat(iso_str.replace("Z", "+00:00"))
         now = datetime.now(timezone.utc)
-        tag = "expiró" if dt < now else "expira"
-        return f"{tag} {dt.date().isoformat()}"
+        return (dt.date().isoformat(), dt < now)
     except ValueError:
-        return iso_str
+        return (iso_str, False)
 
 
-def cmd_estado(mapa: dict[str, Path], activa: str) -> int:
+def fast_auth_status(config_dir: Path) -> dict:
+    """Lectura local rápida (~10ms) de metadatos no sensibles para menús como Fuzzel."""
+    is_base = config_dir.resolve() == BASE_CLAUDE_DIR.resolve()
+    json_path = BASE_CLAUDE_JSON if is_base else (config_dir / ".claude.json")
+    cred_path = config_dir / ".credentials.json"
+
+    email = ""
+    org = ""
+    if json_path.exists():
+        try:
+            data = json.loads(json_path.read_text(encoding="utf-8"))
+            acct = data.get("oauthAccount") or {}
+            email = acct.get("emailAddress") or ""
+            org = acct.get("organizationName") or ""
+        except Exception:
+            pass
+
+    if not cred_path.exists():
+        return {"loggedIn": False, "email": email, "orgName": org}
+
+    try:
+        cred = json.loads(cred_path.read_text(encoding="utf-8"))
+        oauth = cred.get("claudeAiOauth") or {}
+    except Exception:
+        return {"loggedIn": False, "email": email, "orgName": org}
+
+    has_token = bool(oauth.get("accessToken") or oauth.get("refreshToken"))
+    plan = oauth.get("subscriptionType") or ""
+    exp_ms = oauth.get("refreshTokenExpiresAt") or oauth.get("expiresAt")
+    exp_iso = ""
+    expired = False
+    if isinstance(exp_ms, (int, float)) and exp_ms > 0:
+        dt = datetime.fromtimestamp(exp_ms / 1000.0, tz=timezone.utc)
+        exp_iso = dt.isoformat()
+        expired = dt < datetime.now(timezone.utc)
+
+    return {
+        "loggedIn": has_token and not expired,
+        "email": email,
+        "orgName": org,
+        "subscriptionType": plan,
+        "loginExpiresAt": exp_iso,
+    }
+
+
+def collect_statuses(mapa: dict[str, Path], activa: str, fast: bool = False) -> dict:
     override = os.environ.get("CLAUDE_CUENTA", "").strip()
     effective = override or activa
     host = os.uname().nodename
 
-    print(f"Host: {host}  |  Cuenta activa: {effective}" + (" (override CLAUDE_CUENTA)" if override else ""))
-    print(f"Mapa: {MAPA_FILE}")
+    def probe(item: tuple[str, Path]) -> dict:
+        name, path = item
+        dir_label = str(path).replace(str(HOME), "~", 1)
+        entry = {
+            "nombre": name,
+            "dir": dir_label,
+            "activa": name == effective,
+            "inicializada": path.exists(),
+            "logged_in": False,
+            "email": "",
+            "plan": "",
+            "org": "",
+            "expira": "",
+            "expirada": False,
+        }
+        if not path.exists():
+            return entry
+        st = fast_auth_status(path) if fast else auth_status(path)
+        exp_date, expired = parse_expiry(st.get("loginExpiresAt"))
+        entry["expira"] = exp_date
+        entry["expirada"] = expired
+        if st.get("loggedIn"):
+            entry["logged_in"] = True
+            entry["email"] = st.get("email") or ""
+            entry["plan"] = st.get("subscriptionType") or st.get("authMethod") or ""
+            entry["org"] = st.get("orgName") or ""
+        return entry
+
+    items = list(mapa.items())
+    if fast:
+        cuentas = [probe(item) for item in items]
+    else:
+        with ThreadPoolExecutor(max_workers=max(1, len(items))) as pool:
+            cuentas = list(pool.map(probe, items))
+
+    return {
+        "host": host,
+        "activa": effective,
+        "override": override,
+        "mapa_file": str(MAPA_FILE),
+        "cuentas": cuentas,
+    }
+
+
+def cmd_estado(mapa: dict[str, Path], activa: str, as_json: bool = False, fast: bool = False) -> int:
+    data = collect_statuses(mapa, activa, fast=fast)
+    if as_json:
+        print(json.dumps(data, ensure_ascii=False, indent=2))
+        return 0
+
+    suffix = " (override CLAUDE_CUENTA)" if data["override"] else ""
+    print(f"Host: {data['host']}  |  Cuenta activa: {data['activa']}{suffix}")
+    print(f"Mapa: {data['mapa_file']}")
     print()
 
-    for name, path in mapa.items():
-        marker = "*" if name == effective else " "
-        dir_label = str(path).replace(str(HOME), "~", 1)
-        if not path.exists():
+    for c in data["cuentas"]:
+        marker = "*" if c["activa"] else " "
+        name = c["nombre"]
+        dir_label = c["dir"]
+        if not c["inicializada"]:
             print(f"  {marker} {name:<10} {dir_label:<22} sin inicializar (ejecuta: claude-cuenta login {name})")
             continue
-
-        st = auth_status(path)
-        if st.get("loggedIn"):
-            email = st.get("email") or "?"
-            plan = st.get("subscriptionType") or st.get("authMethod") or "?"
-            org = st.get("orgName")
-            exp = format_expiry(st.get("loginExpiresAt"))
-            parts = [email, plan]
-            if org:
-                parts.append(org)
-            if exp:
-                parts.append(exp)
+        if c["logged_in"]:
+            parts = [p for p in (c["email"], c["plan"], c["org"]) if p]
+            if c["expira"]:
+                tag = "expiró" if c["expirada"] else "expira"
+                parts.append(f"{tag} {c['expira']}")
             print(f"  {marker} {name:<10} {dir_label:<22} OK  —  {' · '.join(parts)}")
         else:
-            exp = format_expiry(st.get("loginExpiresAt"))
-            detail = f"sesión cerrada ({exp})" if exp else "sin sesión activa"
+            if c["expira"]:
+                tag = "expiró" if c["expirada"] else "expira"
+                detail = f"sesión cerrada ({tag} {c['expira']})"
+            else:
+                detail = "sin sesión activa"
             print(f"  {marker} {name:<10} {dir_label:<22} OFF —  {detail}")
 
     return 0
@@ -283,8 +393,8 @@ def cmd_usar(mapa: dict[str, Path], target: str, force: bool) -> int:
         print(f"Cuenta activa cambiada a '{target}' ({email} · {plan}).")
     else:
         print(f"Cuenta activa cambiada a '{target}' (--force, sin sesión verificada).")
-    print("Todo nuevo proceso de `claude` (manual o agentes/workers) usará esta cuenta.")
-    print("Nota: sesiones de `claude` ya abiertas conservan su cuenta anterior hasta reiniciarse.")
+    print("Todo nuevo `claude` usará esta cuenta.")
+    print("En sesiones ya abiertas: /exit y `claude --continue` (el historial projects/ es compartido).")
     return 0
 
 
@@ -328,15 +438,17 @@ def cmd_sync_mcp(mapa: dict[str, Path]) -> int:
 
 def main(argv: list[str]) -> int:
     mapa, activa = ensure_config()
-    if not argv or argv[0] in ("estado", "status"):
-        return cmd_estado(mapa, activa)
+    if not argv or argv[0] in ("estado", "status", "--json", "--fast"):
+        as_json = "--json" in argv
+        fast = "--fast" in argv
+        return cmd_estado(mapa, activa, as_json=as_json, fast=fast)
     cmd = argv[0]
     if cmd in ("-h", "--help", "help"):
         print(__doc__.strip())
         return 0
     if cmd == "actual":
         return cmd_actual(activa)
-    if cmd == "sync-mcp":
+    if cmd in ("sync-mcp", "sync"):
         return cmd_sync_mcp(mapa)
     if cmd == "usar":
         if len(argv) < 2:
