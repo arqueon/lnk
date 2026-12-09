@@ -44,8 +44,8 @@
     "alt-h": "pane.split:down",
     "alt-z": "pane.zoom",
 
-    "alt-d": "dux-triage.toggle",
-    "alt-shift-d": "dux-triage.next-blocked",
+    "alt-d": "dux-status.triage-toggle",
+    "alt-shift-d": "dux-status.triage-next-blocked",
     "alt-shift-g": "mod.open:lazygit-flotante",
     "alt-/": "app.help",
     "alt-e": "mod.open:panel-archivos",

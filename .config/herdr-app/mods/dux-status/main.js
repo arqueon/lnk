@@ -14,7 +14,18 @@ import {
   writeTextFile,
   watchFolder,
   setShared,
+  layout,
+  nextCommand,
 } from "herdr";
+
+function find(node, id) {
+  if (node?.id === id) return node;
+  for (const child of node?.children ?? []) {
+    const found = find(child, id);
+    if (found) return found;
+  }
+  return null;
+}
 
 function buildMatugenTheme(dms) {
   const mode = dms.mode || "dark";
@@ -74,6 +85,43 @@ export default class DuxStatus extends View {
         }
       }
     });
+
+    cx.spawn(async () => {
+      for (;;) {
+        try {
+          const cmd = await nextCommand();
+          if (cmd === "triage-toggle") {
+            this.toggleTriage();
+          } else if (cmd === "triage-next-blocked") {
+            this.nextBlocked();
+          }
+        } catch (_e) {
+          break;
+        }
+      }
+    });
+  }
+
+  toggleTriage() {
+    const root = layout();
+    const panel = find(root, "panel");
+    const body = find(root, "panel-body");
+    if (panel && !panel.hidden && body?.active === "dux-triage") {
+      run("layout.hide", { id: "panel" });
+    } else {
+      run("layout.select", { stack: "panel-body", child: "dux-triage" });
+      run("layout.show", { id: "panel" });
+    }
+  }
+
+  nextBlocked() {
+    const b = agents().filter((a) => a.status === "blocked");
+    if (b.length > 0) {
+      setShared("dux.triage.target", b[0].address);
+      run("agent.focus", { terminal: b[0].address });
+      run("layout.select", { stack: "panel-body", child: "dux-triage" });
+      run("layout.show", { id: "panel" });
+    }
   }
 
   async syncDmsColors(cx) {
@@ -265,8 +313,7 @@ export default class DuxStatus extends View {
           .text_color(t.muted)
           .hover((s) => s.bg(t.hover).text_color(t.foreground))
           .on_click(() => {
-            run("layout.select", { stack: "panel-body", child: "dux-triage" });
-            run("layout.toggle", { id: "panel" });
+            this.toggleTriage();
           })
           .child("Alt+D Triage")
       )
