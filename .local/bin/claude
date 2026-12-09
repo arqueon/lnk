@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Wrapper ligero para rotar cuentas de Claude Code según ~/.config/claude-cuenta/activa
+# (o la variable de entorno CLAUDE_CUENTA). Respeta CLAUDE_CONFIG_DIR si ya viene definido.
+set -euo pipefail
+
+find_real_claude() {
+  if [[ -n "${CLAUDE_REAL_BIN:-}" && -x "${CLAUDE_REAL_BIN}" ]]; then
+    printf '%s\n' "${CLAUDE_REAL_BIN}"
+    return 0
+  fi
+  if [[ -x /usr/bin/claude ]]; then
+    printf '%s\n' /usr/bin/claude
+    return 0
+  fi
+  local self
+  self="$(readlink -f "$0")"
+  local IFS=':'
+  local dir cand
+  for dir in $PATH; do
+    [[ -z "$dir" ]] && continue
+    cand="${dir%/}/claude"
+    if [[ -x "$cand" && "$(readlink -f "$cand")" != "$self" ]]; then
+      printf '%s\n' "$cand"
+      return 0
+    fi
+  done
+  echo "claude wrapper: no se encontró el binario real de claude" >&2
+  return 127
+}
+
+REAL_CLAUDE="$(find_real_claude)"
+
+# Si alguien ya fijó CLAUDE_CONFIG_DIR explícitamente (ej. openusage o prueba puntual), respetarlo.
+if [[ -n "${CLAUDE_CONFIG_DIR:-}" ]]; then
+  exec "$REAL_CLAUDE" "$@"
+fi
+
+CFG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/claude-cuenta"
+ACTIVA_FILE="$CFG_DIR/activa"
+MAPA_FILE="$CFG_DIR/mapa.conf"
+
+cuenta="${CLAUDE_CUENTA:-}"
+if [[ -z "$cuenta" && -r "$ACTIVA_FILE" ]]; then
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    line="${line%%#*}"
+    line="${line#"${line%%[![:space:]]*}"}"
+    line="${line%"${line##*[![:space:]]}"}"
+    if [[ -n "$line" ]]; then
+      cuenta="$line"
+      break
+    fi
+  done < "$ACTIVA_FILE"
+fi
+
+if [[ -n "$cuenta" && -r "$MAPA_FILE" ]]; then
+  target_dir=""
+  while IFS='=' read -r k v || [[ -n "$k" ]]; do
+    k="${k%%#*}"
+    k="${k#"${k%%[![:space:]]*}"}"
+    k="${k%"${k##*[![:space:]]}"}"
+    [[ -z "$k" ]] && continue
+    if [[ "$k" == "$cuenta" ]]; then
+      v="${v#"${v%%[![:space:]]*}"}"
+      v="${v%"${v##*[![:space:]]}"}"
+      target_dir="$v"
+      break
+    fi
+  done < "$MAPA_FILE"
+
+  if [[ -n "$target_dir" ]]; then
+    case "$target_dir" in
+      "~/"*) target_dir="$HOME/${target_dir#\~/}" ;;
+      "~")   target_dir="$HOME" ;;
+    esac
+    target_dir="${target_dir%/}"
+    if [[ -n "$target_dir" && "$target_dir" != "$HOME/.claude" ]]; then
+      export CLAUDE_CONFIG_DIR="$target_dir"
+    fi
+  fi
+fi
+
+exec "$REAL_CLAUDE" "$@"

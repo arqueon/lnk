@@ -355,11 +355,12 @@ vpn-sinope() { ssh -t sinope sudo udg-vpn up "${(qq)${*:-sin motivo}}"; }
 alias vpn-sinope-off='ssh sinope sudo udg-vpn down'
 alias vpn-sinope-status='ssh sinope udg-vpn status'
 
-# Cuentas extra de Claude Code (la de arqueonautis es `claude` a secas, en ~/.claude).
-# CLAUDE.md, settings, skills y agents se comparten por symlink; sesiones e inicio de sesión van aparte.
+# Cuentas de Claude Code (rotables con `claude-cuenta usar <personal|udg1|udg2>`).
+# CLAUDE.md, settings, skills, hooks y plugins se comparten por symlink; mcpServers con `claude-cuenta sync-mcp`.
 # openusage las reporta al hub de sinope con openusage-cuenta@claude_udgN.service.
-alias claude_udg1='CLAUDE_CONFIG_DIR=$HOME/.claude-udg1 claude'
-alias claude_udg2='CLAUDE_CONFIG_DIR=$HOME/.claude-udg2 claude'
+alias claude_personal='CLAUDE_CUENTA=personal claude'
+alias claude_udg1='CLAUDE_CUENTA=udg1 claude'
+alias claude_udg2='CLAUDE_CUENTA=udg2 claude'
 
 # Antigravity CLI (agy): añadir --dangerously-skip-permissions automáticamente
 # tanto al iniciar en interactivo como cuando herdr CLI restaura sesiones (`agy --conversation <id>`).

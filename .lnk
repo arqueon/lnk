@@ -86,6 +86,8 @@
 .config/yay
 .config/zed/settings.json
 .face
+.local/bin/claude
+.local/bin/claude-cuenta
 .local/bin/fastfetch-format
 .local/bin/ferdium-modo
 .local/bin/gemini-image-quota

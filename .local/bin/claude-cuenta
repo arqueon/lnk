@@ -1,0 +1,355 @@
+#!/usr/bin/env python3
+"""Gestor de cuentas de Claude Code para rotar entre personal, udg1 y udg2.
+
+Uso:
+  claude-cuenta [estado]              Muestra las cuentas, cuál está activa y su estado de sesión
+  claude-cuenta actual                Imprime solo el nombre de la cuenta activa
+  claude-cuenta usar <cuenta> [--force]  Cambia la cuenta activa por defecto para todo claude nuevo
+  claude-cuenta login <cuenta>        Prepara el directorio/MCPs e inicia sesión interactiva
+  claude-cuenta sync-mcp              Sincroniza symlinks compartidos y mcpServers desde ~/.claude
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from datetime import datetime, timezone
+from pathlib import Path
+
+HOME = Path.home()
+BASE_CLAUDE_DIR = HOME / ".claude"
+BASE_CLAUDE_JSON = HOME / ".claude.json"
+CFG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", str(HOME / ".config"))) / "claude-cuenta"
+MAPA_FILE = CFG_DIR / "mapa.conf"
+ACTIVA_FILE = CFG_DIR / "activa"
+
+SHARED_ITEMS = (
+    "CLAUDE.md",
+    "settings.json",
+    "keybindings.json",
+    "skills",
+    "agents",
+    "commands",
+    "hooks",
+    "plugins",
+)
+
+PERSONAL_EMAIL = "arqueonautis@gmail.com"
+
+
+def real_claude_bin() -> str:
+    env_bin = os.environ.get("CLAUDE_REAL_BIN")
+    if env_bin and os.access(env_bin, os.X_OK):
+        return env_bin
+    if os.access("/usr/bin/claude", os.X_OK):
+        return "/usr/bin/claude"
+    found = shutil.which("claude")
+    if found and Path(found).resolve() != (HOME / ".local/bin/claude").resolve():
+        return found
+    sys.exit("Error: no se encontró el binario real de claude (/usr/bin/claude).")
+
+
+def auth_status(config_dir: Path | None) -> dict:
+    env = os.environ.copy()
+    env.pop("CLAUDE_CUENTA", None)
+    if config_dir is None or config_dir.resolve() == BASE_CLAUDE_DIR.resolve():
+        env.pop("CLAUDE_CONFIG_DIR", None)
+    else:
+        env["CLAUDE_CONFIG_DIR"] = str(config_dir)
+
+    try:
+        proc = subprocess.run(
+            [real_claude_bin(), "auth", "status"],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+    except Exception as exc:
+        return {"loggedIn": False, "_error": str(exc)}
+
+    raw = (proc.stdout or "").strip()
+    start = raw.find("{")
+    end = raw.rfind("}")
+    if start != -1 and end != -1 and end >= start:
+        try:
+            return json.loads(raw[start : end + 1])
+        except json.JSONDecodeError:
+            pass
+    return {"loggedIn": False, "_error": (proc.stderr or raw or f"exit {proc.returncode}").strip()}
+
+
+def expand_dir(raw: str) -> Path:
+    return Path(os.path.expanduser(raw.strip()))
+
+
+def ensure_config() -> tuple[dict[str, Path], str]:
+    CFG_DIR.mkdir(parents=True, exist_ok=True)
+    if not MAPA_FILE.exists():
+        st = auth_status(BASE_CLAUDE_DIR)
+        email = (st.get("email") or "").lower()
+        if email == PERSONAL_EMAIL or (email and "udg.mx" not in email):
+            default_map = [
+                ("personal", "~/.claude"),
+                ("udg1", "~/.claude-udg1"),
+                ("udg2", "~/.claude-udg2"),
+            ]
+            default_active = "personal"
+        else:
+            default_map = [
+                ("udg1", "~/.claude"),
+                ("personal", "~/.claude-personal"),
+                ("udg2", "~/.claude-udg2"),
+            ]
+            default_active = "udg1"
+
+        lines = [
+            "# Mapa local de cuentas de Claude Code (clave=directorio)",
+            *[f"{k}={v}" for k, v in default_map],
+            "",
+        ]
+        MAPA_FILE.write_text("\n".join(lines), encoding="utf-8")
+        if not ACTIVA_FILE.exists():
+            ACTIVA_FILE.write_text(f"{default_active}\n", encoding="utf-8")
+
+    mapa: dict[str, Path] = {}
+    for line in MAPA_FILE.read_text(encoding="utf-8").splitlines():
+        clean = line.split("#", 1)[0].strip()
+        if not clean or "=" not in clean:
+            continue
+        k, v = clean.split("=", 1)
+        k = k.strip()
+        v = v.strip()
+        if k and v:
+            mapa[k] = expand_dir(v)
+
+    activa = ""
+    if ACTIVA_FILE.exists():
+        for line in ACTIVA_FILE.read_text(encoding="utf-8").splitlines():
+            clean = line.split("#", 1)[0].strip()
+            if clean:
+                activa = clean
+                break
+    if not activa and mapa:
+        activa = next(iter(mapa))
+        ACTIVA_FILE.write_text(f"{activa}\n", encoding="utf-8")
+
+    return mapa, activa
+
+
+def sync_profile(target_dir: Path) -> tuple[int, int, list[str]]:
+    """Crea el directorio secundario, enlaza archivos compartidos y sincroniza mcpServers."""
+    if target_dir.resolve() == BASE_CLAUDE_DIR.resolve():
+        return (0, 0, [])
+
+    target_dir.mkdir(parents=True, exist_ok=True)
+    os.chmod(target_dir, 0o700)
+
+    links_ok = 0
+    warnings: list[str] = []
+
+    for item in SHARED_ITEMS:
+        src = BASE_CLAUDE_DIR / item
+        if not src.exists() and not src.is_symlink():
+            continue
+        dst = target_dir / item
+        if dst.is_symlink():
+            if dst.resolve() == src.resolve():
+                links_ok += 1
+            else:
+                warnings.append(f"{dst}: symlink apunta a {os.readlink(dst)} (se conserva)")
+        elif dst.exists():
+            warnings.append(f"{dst}: existe como archivo/carpeta propia (no se sobrescribe)")
+        else:
+            dst.symlink_to(src)
+            links_ok += 1
+
+    mcp_count = 0
+    if BASE_CLAUDE_JSON.exists():
+        try:
+            src_data = json.loads(BASE_CLAUDE_JSON.read_text(encoding="utf-8"))
+        except Exception as exc:
+            warnings.append(f"No se pudo leer {BASE_CLAUDE_JSON}: {exc}")
+            src_data = {}
+
+        src_mcps = src_data.get("mcpServers")
+        dst_json = target_dir / ".claude.json"
+        dst_data: dict = {}
+        if dst_json.exists():
+            try:
+                dst_data = json.loads(dst_json.read_text(encoding="utf-8"))
+            except Exception as exc:
+                warnings.append(f"No se pudo leer {dst_json}: {exc}")
+                dst_data = {}
+
+        if isinstance(src_mcps, dict):
+            dst_data["mcpServers"] = src_mcps
+            mcp_count = len(src_mcps)
+        dst_data.setdefault("hasCompletedOnboarding", True)
+        if "theme" in src_data and "theme" not in dst_data:
+            dst_data["theme"] = src_data["theme"]
+
+        fd, tmp_path = tempfile.mkstemp(prefix=".claude.json.", dir=str(target_dir))
+        try:
+            os.chmod(tmp_path, 0o600)
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                json.dump(dst_data, fh, indent=2, ensure_ascii=False)
+                fh.write("\n")
+            os.replace(tmp_path, dst_json)
+        finally:
+            if os.path.exists(tmp_path):
+                os.unlink(tmp_path)
+
+    return (links_ok, mcp_count, warnings)
+
+
+def format_expiry(iso_str: str | None) -> str:
+    if not iso_str:
+        return ""
+    try:
+        dt = datetime.fromisoformat(iso_str.replace("Z", "+00:00"))
+        now = datetime.now(timezone.utc)
+        tag = "expiró" if dt < now else "expira"
+        return f"{tag} {dt.date().isoformat()}"
+    except ValueError:
+        return iso_str
+
+
+def cmd_estado(mapa: dict[str, Path], activa: str) -> int:
+    override = os.environ.get("CLAUDE_CUENTA", "").strip()
+    effective = override or activa
+    host = os.uname().nodename
+
+    print(f"Host: {host}  |  Cuenta activa: {effective}" + (" (override CLAUDE_CUENTA)" if override else ""))
+    print(f"Mapa: {MAPA_FILE}")
+    print()
+
+    for name, path in mapa.items():
+        marker = "*" if name == effective else " "
+        dir_label = str(path).replace(str(HOME), "~", 1)
+        if not path.exists():
+            print(f"  {marker} {name:<10} {dir_label:<22} sin inicializar (ejecuta: claude-cuenta login {name})")
+            continue
+
+        st = auth_status(path)
+        if st.get("loggedIn"):
+            email = st.get("email") or "?"
+            plan = st.get("subscriptionType") or st.get("authMethod") or "?"
+            org = st.get("orgName")
+            exp = format_expiry(st.get("loginExpiresAt"))
+            parts = [email, plan]
+            if org:
+                parts.append(org)
+            if exp:
+                parts.append(exp)
+            print(f"  {marker} {name:<10} {dir_label:<22} OK  —  {' · '.join(parts)}")
+        else:
+            exp = format_expiry(st.get("loginExpiresAt"))
+            detail = f"sesión cerrada ({exp})" if exp else "sin sesión activa"
+            print(f"  {marker} {name:<10} {dir_label:<22} OFF —  {detail}")
+
+    return 0
+
+
+def cmd_actual(activa: str) -> int:
+    print(os.environ.get("CLAUDE_CUENTA", "").strip() or activa)
+    return 0
+
+
+def cmd_usar(mapa: dict[str, Path], target: str, force: bool) -> int:
+    if target not in mapa:
+        valid = ", ".join(mapa.keys())
+        sys.exit(f"Error: cuenta desconocida '{target}'. Opciones: {valid}")
+
+    path = mapa[target]
+    sync_profile(path)
+
+    st = auth_status(path)
+    if not st.get("loggedIn") and not force:
+        sys.exit(
+            f"La cuenta '{target}' ({path}) no tiene sesión activa.\n"
+            f"Inicia sesión primero con:\n  claude-cuenta login {target}\n"
+            f"(o fuerza el cambio con: claude-cuenta usar {target} --force)"
+        )
+
+    ACTIVA_FILE.write_text(f"{target}\n", encoding="utf-8")
+    if st.get("loggedIn"):
+        email = st.get("email") or "?"
+        plan = st.get("subscriptionType") or "?"
+        print(f"Cuenta activa cambiada a '{target}' ({email} · {plan}).")
+    else:
+        print(f"Cuenta activa cambiada a '{target}' (--force, sin sesión verificada).")
+    print("Todo nuevo proceso de `claude` (manual o agentes/workers) usará esta cuenta.")
+    print("Nota: sesiones de `claude` ya abiertas conservan su cuenta anterior hasta reiniciarse.")
+    return 0
+
+
+def cmd_login(mapa: dict[str, Path], target: str) -> int:
+    if target not in mapa:
+        valid = ", ".join(mapa.keys())
+        sys.exit(f"Error: cuenta desconocida '{target}'. Opciones: {valid}")
+
+    path = mapa[target]
+    links_ok, mcp_count, warnings = sync_profile(path)
+    for w in warnings:
+        print(f"Aviso: {w}", file=sys.stderr)
+
+    dir_label = str(path).replace(str(HOME), "~", 1)
+    print(f"Iniciando sesión en '{target}' ({dir_label}) [symlinks: {links_ok}, MCPs: {mcp_count}]...")
+
+    env = os.environ.copy()
+    env.pop("CLAUDE_CUENTA", None)
+    if path.resolve() == BASE_CLAUDE_DIR.resolve():
+        env.pop("CLAUDE_CONFIG_DIR", None)
+    else:
+        env["CLAUDE_CONFIG_DIR"] = str(path)
+
+    bin_path = real_claude_bin()
+    os.execve(bin_path, [bin_path, "auth", "login"], env)
+    return 0
+
+
+def cmd_sync_mcp(mapa: dict[str, Path]) -> int:
+    for name, path in mapa.items():
+        if path.resolve() == BASE_CLAUDE_DIR.resolve():
+            print(f"  {name:<10} ~/.claude (base)")
+            continue
+        links_ok, mcp_count, warnings = sync_profile(path)
+        dir_label = str(path).replace(str(HOME), "~", 1)
+        print(f"  {name:<10} {dir_label:<22} symlinks={links_ok}  mcpServers={mcp_count}")
+        for w in warnings:
+            print(f"    aviso: {w}")
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    mapa, activa = ensure_config()
+    if not argv or argv[0] in ("estado", "status"):
+        return cmd_estado(mapa, activa)
+    cmd = argv[0]
+    if cmd in ("-h", "--help", "help"):
+        print(__doc__.strip())
+        return 0
+    if cmd == "actual":
+        return cmd_actual(activa)
+    if cmd == "sync-mcp":
+        return cmd_sync_mcp(mapa)
+    if cmd == "usar":
+        if len(argv) < 2:
+            sys.exit(f"Uso: claude-cuenta usar <{'|'.join(mapa.keys())}> [--force]")
+        force = "--force" in argv[2:]
+        return cmd_usar(mapa, argv[1], force)
+    if cmd == "login":
+        if len(argv) < 2:
+            sys.exit(f"Uso: claude-cuenta login <{'|'.join(mapa.keys())}>")
+        return cmd_login(mapa, argv[1])
+
+    sys.exit(f"Subcomando desconocido: '{cmd}'. Usa `claude-cuenta --help`.")
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))
