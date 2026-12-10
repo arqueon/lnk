@@ -104,6 +104,20 @@
           }
         },
         {
+          "id": "claude-accounts",
+          "type": "block",
+          "size": {
+            "px": 34
+          },
+          "window_drag": true,
+          "content": {
+            "mod": "claude-accounts",
+            "props": {
+              "role": "chip"
+            }
+          }
+        },
+        {
           "id": "work-body",
           "type": "row",
           "padding": 8,

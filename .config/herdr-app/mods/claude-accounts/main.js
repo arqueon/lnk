@@ -53,7 +53,7 @@ function palette() {
     accentFg: t.accent_foreground ?? "#0b0d14",
     red: t.blocked ?? "#e5484d",
     used: t.working ?? t.accent ?? "#5b9cf5",
-    track: t.raised ?? "#262a36",
+    track: t.hover ?? "#262a36",
   };
 }
 
