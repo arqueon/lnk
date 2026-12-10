@@ -459,13 +459,13 @@ refresh_oauth_token() {
   real_claude=$(find_real_claude) || return 1
   if [ "$dir" = "$HOME/.claude" ]; then
     if command -v timeout >/dev/null 2>&1; then
-      env -u CLAUDE_CONFIG_DIR -u CLAUDE_CUENTA timeout 12 "$real_claude" auth status >/dev/null 2>&1
+      env -u CLAUDE_CONFIG_DIR -u CLAUDE_CUENTA timeout 20 "$real_claude" auth status >/dev/null 2>&1
     else
       env -u CLAUDE_CONFIG_DIR -u CLAUDE_CUENTA "$real_claude" auth status >/dev/null 2>&1
     fi
   else
     if command -v timeout >/dev/null 2>&1; then
-      env -u CLAUDE_CUENTA CLAUDE_CONFIG_DIR="$dir" timeout 12 "$real_claude" auth status >/dev/null 2>&1
+      env -u CLAUDE_CUENTA CLAUDE_CONFIG_DIR="$dir" timeout 20 "$real_claude" auth status >/dev/null 2>&1
     else
       env -u CLAUDE_CUENTA CLAUDE_CONFIG_DIR="$dir" "$real_claude" auth status >/dev/null 2>&1
     fi
@@ -514,31 +514,13 @@ api_fetch_all() {
   IFS=$OLDIFS
 }
 
-# At most every 5 minutes (or immediately if a logged-in account has no cached api.json yet),
-# in the background with a lock dir so concurrent porcelain calls never pile up.
+# At most every 8 minutes (gentle across multiple machines sharing the same accounts),
+# in the background with a lock dir so concurrent porcelain calls never pile up or trigger 429s.
 api_refresh() {
   command -v node >/dev/null 2>&1 || return 0
   mkdir -p "$STATE" 2>/dev/null || return 0
   stamp="$STATE/.api-fetch"
-  need=0
-  if [ -z "$(find "$stamp" -mmin -5 2>/dev/null)" ]; then
-    need=1
-  else
-    accts=$(all_accounts)
-    OLDIFS=$IFS
-    IFS='
-'
-    for row in $accts; do
-      n=$(printf '%s' "$row" | cut -f1)
-      d=$(printf '%s' "$row" | cut -f2)
-      if [ -r "$d/.credentials.json" ] && [ ! -f "$STATE/$n.api.json" ]; then
-        need=1
-        break
-      fi
-    done
-    IFS=$OLDIFS
-  fi
-  [ "$need" -eq 1 ] || return 0
+  [ -n "$(find "$stamp" -mmin -8 2>/dev/null)" ] && return 0
   lock="$STATE/.api-fetch.lock"
   if [ -d "$lock" ] && [ -n "$(find "$lock" -maxdepth 0 -mmin +2 2>/dev/null)" ]; then
     rmdir "$lock" 2>/dev/null || true
