@@ -1,0 +1,285 @@
+/* Tema de Trilium generado por Matugen (Dux Shell).
+ * Se aplica sobre el tema Next (#appThemeBase=next): aquí solo van colores
+ * y estilos de texto. Claro y oscuro siguen el modo de Dux vía
+ * prefers-color-scheme (Electron lee color-scheme del portal).
+ * Lo sube a Trilium ~/.local/bin/trilium-tema-matugen (post_hook).
+ */
+
+/* ── 1. Tokens M3 (los rellena matugen) ─────────────────────────────── */
+:root {
+  --theme-style: light;
+  --theme-style-auto: true;
+  --mermaid-theme: default;
+
+  --m3-surface: {{colors.surface.light.hex}};
+  --m3-surface-dim: {{colors.surface_dim.light.hex}};
+  --m3-surface-bright: {{colors.surface_bright.light.hex}};
+  --m3-surface-container-lowest: {{colors.surface_container_lowest.light.hex}};
+  --m3-surface-container-low: {{colors.surface_container_low.light.hex}};
+  --m3-surface-container: {{colors.surface_container.light.hex}};
+  --m3-surface-container-high: {{colors.surface_container_high.light.hex}};
+  --m3-surface-container-highest: {{colors.surface_container_highest.light.hex}};
+  --m3-on-surface: {{colors.on_surface.light.hex}};
+  --m3-on-surface-variant: {{colors.on_surface_variant.light.hex}};
+  --m3-outline: {{colors.outline.light.hex}};
+  --m3-outline-variant: {{colors.outline_variant.light.hex}};
+  --m3-primary: {{colors.primary.light.hex}};
+  --m3-on-primary: {{colors.on_primary.light.hex}};
+  --m3-primary-container: {{colors.primary_container.light.hex}};
+  --m3-on-primary-container: {{colors.on_primary_container.light.hex}};
+  --m3-secondary: {{colors.secondary.light.hex}};
+  --m3-secondary-container: {{colors.secondary_container.light.hex}};
+  --m3-on-secondary-container: {{colors.on_secondary_container.light.hex}};
+  --m3-tertiary: {{colors.tertiary.light.hex}};
+  --m3-tertiary-container: {{colors.tertiary_container.light.hex}};
+  --m3-on-tertiary-container: {{colors.on_tertiary_container.light.hex}};
+  --m3-error: {{colors.error.light.hex}};
+  --m3-on-error: {{colors.on_error.light.hex}};
+  --m3-inverse-surface: {{colors.inverse_surface.light.hex}};
+  --m3-inverse-on-surface: {{colors.inverse_on_surface.light.hex}};
+  --m3-shadow: {{colors.shadow.light.hex}};
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --theme-style: dark;
+    --mermaid-theme: dark;
+
+    --m3-surface: {{colors.surface.dark.hex}};
+    --m3-surface-dim: {{colors.surface_dim.dark.hex}};
+    --m3-surface-bright: {{colors.surface_bright.dark.hex}};
+    --m3-surface-container-lowest: {{colors.surface_container_lowest.dark.hex}};
+    --m3-surface-container-low: {{colors.surface_container_low.dark.hex}};
+    --m3-surface-container: {{colors.surface_container.dark.hex}};
+    --m3-surface-container-high: {{colors.surface_container_high.dark.hex}};
+    --m3-surface-container-highest: {{colors.surface_container_highest.dark.hex}};
+    --m3-on-surface: {{colors.on_surface.dark.hex}};
+    --m3-on-surface-variant: {{colors.on_surface_variant.dark.hex}};
+    --m3-outline: {{colors.outline.dark.hex}};
+    --m3-outline-variant: {{colors.outline_variant.dark.hex}};
+    --m3-primary: {{colors.primary.dark.hex}};
+    --m3-on-primary: {{colors.on_primary.dark.hex}};
+    --m3-primary-container: {{colors.primary_container.dark.hex}};
+    --m3-on-primary-container: {{colors.on_primary_container.dark.hex}};
+    --m3-secondary: {{colors.secondary.dark.hex}};
+    --m3-secondary-container: {{colors.secondary_container.dark.hex}};
+    --m3-on-secondary-container: {{colors.on_secondary_container.dark.hex}};
+    --m3-tertiary: {{colors.tertiary.dark.hex}};
+    --m3-tertiary-container: {{colors.tertiary_container.dark.hex}};
+    --m3-on-tertiary-container: {{colors.on_tertiary_container.dark.hex}};
+    --m3-error: {{colors.error.dark.hex}};
+    --m3-on-error: {{colors.on_error.dark.hex}};
+    --m3-inverse-surface: {{colors.inverse_surface.dark.hex}};
+    --m3-inverse-on-surface: {{colors.inverse_on_surface.dark.hex}};
+    --m3-shadow: {{colors.shadow.dark.hex}};
+  }
+}
+
+/* ── 2. Tokens M3 → variables del tema Next ─────────────────────────── */
+:root {
+  --m3-hover: color-mix(in srgb, var(--m3-on-surface) 8%, transparent);
+  --m3-pressed: color-mix(in srgb, var(--m3-on-surface) 12%, transparent);
+
+  /* Base */
+  --main-background-color: var(--m3-surface);
+  --main-text-color: var(--m3-on-surface);
+  --main-border-color: var(--m3-outline-variant);
+  --subtle-border-color: color-mix(in srgb, var(--m3-outline-variant) 55%, transparent);
+  --dropdown-border-color: var(--m3-outline-variant);
+  --accented-background-color: var(--m3-surface-container-highest);
+  --muted-text-color: var(--m3-on-surface-variant);
+  --form-error-text-color: var(--m3-error);
+  --dropdown-item-icon-destructive-color: var(--m3-error);
+  --contextual-help-icon-color: var(--m3-tertiary);
+  --selection-background-color: color-mix(in srgb, var(--m3-primary) 32%, transparent);
+  --root-background: var(--m3-surface-container-low);
+  --gutter-hover-color: var(--m3-outline);
+
+  /* Enlaces */
+  --link-color: var(--m3-primary);
+  --link-hover-background: color-mix(in srgb, var(--m3-primary) 14%, transparent);
+  --link-selection-outline-color: color-mix(in srgb, var(--m3-primary) 55%, transparent);
+
+  /* Elementos con hover / activos */
+  --hover-item-text-color: var(--m3-on-surface);
+  --hover-item-background-color: var(--m3-hover);
+  --active-item-text-color: var(--m3-on-secondary-container);
+  --active-item-background-color: var(--m3-secondary-container);
+
+  /* Botones */
+  --cmd-button-background-color: var(--m3-secondary-container);
+  --cmd-button-text-color: var(--m3-on-secondary-container);
+  --cmd-button-hover-background-color: color-mix(in srgb, var(--m3-on-secondary-container) 10%, var(--m3-secondary-container));
+  --cmd-button-hover-text-color: var(--m3-on-secondary-container);
+  --cmd-button-icon-color: var(--m3-on-secondary-container);
+  --low-profile-button-active-background-color: var(--m3-pressed);
+  --low-profile-button-active-color: var(--m3-on-surface);
+  --button-group-background-color: var(--m3-surface-container-highest);
+  --button-group-active-button-background-color: var(--m3-secondary-container);
+  --button-group-active-button-color: var(--m3-on-secondary-container);
+
+  /* Formularios */
+  --input-background-color: var(--m3-surface-container-highest);
+  --input-text-color: var(--m3-on-surface);
+  --input-placeholder-color: color-mix(in srgb, var(--m3-on-surface-variant) 75%, transparent);
+  --input-selection-background: var(--m3-primary-container);
+  --input-selection-text-color: var(--m3-on-primary-container);
+  --input-hover-background: color-mix(in srgb, var(--m3-on-surface) 6%, var(--m3-surface-container-highest));
+  --input-focus-outline-color: var(--m3-primary);
+  --input-focus-background: var(--m3-surface-container-highest);
+  --input-focus-color: var(--m3-on-surface);
+  --input-action-button-color: var(--m3-on-surface-variant);
+  --input-action-button-hover: var(--m3-primary);
+  --radio-checkbox-background: var(--m3-surface-container-highest);
+  --radio-checkbox-hover-background: color-mix(in srgb, var(--m3-primary) 25%, var(--m3-surface-container-highest));
+  --radio-checkbox-indicator-color: var(--m3-primary);
+  --select-focus-background: var(--m3-surface-container-high);
+
+  /* Búsqueda rápida */
+  --quick-search-background: var(--m3-surface-container-highest);
+  --quick-search-color: var(--m3-on-surface-variant);
+  --quick-search-hover-background: color-mix(in srgb, var(--m3-on-surface) 6%, var(--m3-surface-container-highest));
+  --quick-search-focus-border: var(--m3-primary);
+  --quick-search-focus-background: var(--m3-surface-container-highest);
+  --quick-search-focus-color: var(--m3-on-surface);
+  --quick-search-result-highlight-color: var(--m3-primary);
+  --quick-search-result-fuzzy-highlight-color: var(--m3-tertiary);
+
+  /* Menús */
+  --menu-text-color: var(--m3-on-surface);
+  --menu-background-color: color-mix(in srgb, var(--m3-surface-container) 92%, transparent);
+  --menu-background-color-no-backdrop: var(--m3-surface-container);
+  --menu-item-icon-color: var(--m3-on-surface-variant);
+  --menu-item-keyboard-shortcut-color: var(--m3-on-surface-variant);
+  --menu-item-arrow-color: var(--m3-on-surface-variant);
+  --menu-item-delimiter-color: var(--m3-outline-variant);
+  --menu-item-group-header-color: var(--m3-primary);
+  --menu-section-background-color: var(--m3-surface-container-low);
+  --glass-background: color-mix(in srgb, var(--m3-surface-container) 65%, transparent);
+
+  /* Diálogos */
+  --tool-dialog-background-color: var(--m3-surface-container-high);
+  --modal-background-color: var(--m3-surface-container-high);
+  --modal-border-color: var(--m3-outline-variant);
+  --modal-title-color: var(--m3-on-surface-variant);
+  --modal-footer-background: var(--m3-surface-container);
+  --modal-footer-color: var(--m3-on-surface-variant);
+  --modal-control-button-background: var(--m3-surface-container-highest);
+  --modal-control-button-color: var(--m3-on-surface-variant);
+  --modal-control-button-hover-color: var(--m3-on-surface);
+  --modal-control-button-hover-background: var(--m3-pressed);
+
+  /* Avisos y tooltips (superficie inversa, como en M3) */
+  --toast-background: var(--m3-inverse-surface);
+  --toast-text-color: var(--m3-inverse-on-surface);
+  --tooltip-background-color: var(--m3-inverse-surface);
+  --tooltip-foreground-color: var(--m3-inverse-on-surface);
+  --note-tooltip-background-color: var(--m3-surface-container-high);
+
+  /* Panel izquierdo (árbol) */
+  --left-pane-background-color: var(--m3-surface-container-low);
+  --left-pane-text-color: var(--m3-on-surface-variant);
+  --left-pane-icon-color: var(--m3-on-surface-variant);
+  --left-pane-item-hover-background: var(--m3-hover);
+  --left-pane-item-selected-background: var(--m3-secondary-container);
+  --left-pane-item-selected-color: var(--m3-on-secondary-container);
+  --left-pane-item-action-button-background: var(--m3-primary);
+  --left-pane-item-action-button-color: var(--m3-on-primary);
+  --left-pane-peek-background: color-mix(in srgb, var(--m3-surface-container-low) 92%, transparent);
+
+  /* Barra de lanzadores */
+  --launcher-pane-vert-background-color: var(--m3-surface-container-lowest);
+  --launcher-pane-vert-text-color: var(--m3-on-surface-variant);
+  --launcher-pane-vert-button-hover-color: var(--m3-on-surface);
+  --launcher-pane-vert-button-hover-background: var(--m3-hover);
+  --launcher-pane-horiz-background-color: var(--m3-surface-container-low);
+  --launcher-pane-horiz-border-color: var(--m3-outline-variant);
+  --launcher-pane-horiz-text-color: var(--m3-on-surface-variant);
+  --launcher-pane-horiz-button-hover-color: var(--m3-on-surface);
+  --launcher-pane-horiz-button-hover-background: var(--m3-hover);
+  --protected-session-active-icon-color: var(--m3-tertiary);
+  --sync-status-error-pulse-color: var(--m3-error);
+  --global-menu-update-available-badge-background-color: var(--m3-tertiary);
+  --global-menu-update-available-badge-color: var(--m3-surface);
+
+  /* Pestañas */
+  --active-tab-background-color: var(--m3-surface);
+  --active-tab-hover-background-color: var(--m3-surface);
+  --active-tab-icon-color: var(--m3-primary);
+  --active-tab-text-color: var(--m3-on-surface);
+  --inactive-tab-background-color: transparent;
+  --inactive-tab-hover-background-color: var(--m3-hover);
+  --inactive-tab-text-color: var(--m3-on-surface-variant);
+  --new-tab-button-color: var(--m3-on-surface-variant);
+  --new-tab-button-hover-background: var(--m3-hover);
+  --new-tab-button-hover-color: var(--m3-on-surface);
+  --tab-close-button-hover-background: var(--m3-error);
+  --tab-close-button-hover-color: var(--m3-on-error);
+
+  /* Paneles derecho e inferior, barra de estado */
+  --right-pane-heading-color: var(--m3-on-surface-variant);
+  --right-pane-item-hover-background: var(--m3-hover);
+  --right-pane-item-hover-color: var(--m3-on-surface);
+  --bottom-panel-background-color: var(--m3-surface-container-low);
+  --bottom-panel-title-bar-background-color: var(--m3-surface-container);
+  --status-bar-border-color: var(--m3-outline-variant);
+  --alert-bar-background: var(--m3-tertiary-container);
+
+  /* Insignias, iconos de nota, tarjetas, atributos */
+  --badge-background-color: var(--m3-secondary-container);
+  --badge-text-color: var(--m3-on-secondary-container);
+  --note-icon-background-color: var(--m3-secondary-container);
+  --note-icon-color: var(--m3-on-secondary-container);
+  --note-icon-hover-background-color: color-mix(in srgb, var(--m3-on-secondary-container) 12%, var(--m3-secondary-container));
+  --card-background-color: var(--m3-surface-container);
+  --card-background-hover-color: var(--m3-surface-container-high);
+  --promoted-attribute-card-background-color: var(--m3-surface-container-high);
+  --floating-button-background-color: color-mix(in srgb, var(--m3-surface-container-highest) 90%, transparent);
+
+  /* Barras de desplazamiento */
+  --scrollbar-thumb-color: color-mix(in srgb, var(--m3-on-surface-variant) 40%, transparent);
+  --scrollbar-thumb-hover-color: color-mix(in srgb, var(--m3-on-surface-variant) 65%, transparent);
+
+  /* Calendario, tareas, línea de tiempo */
+  --calendar-day-highlight-background: color-mix(in srgb, var(--m3-primary) 25%, transparent);
+  --calendar-day-selected-background: var(--m3-primary);
+  --calendar-day-selected-color: var(--m3-on-primary);
+  --calendar-coll-today-background-color: color-mix(in srgb, var(--m3-primary) 8%, transparent);
+  --task-checkbox-done-color: var(--m3-primary);
+  --task-checkbox-done-hover-color: color-mix(in srgb, var(--m3-on-surface) 15%, var(--m3-primary));
+  --task-checkbox-unknown-state-color: var(--m3-error);
+  --timeline-bullet-color: var(--m3-outline);
+  --timeline-bullet-hover-color: var(--m3-primary);
+  --timeline-connector-color: var(--m3-outline-variant);
+
+  /* Editor de texto */
+  --ck-editor-toolbar-button-on-background: var(--m3-secondary-container);
+  --ck-editor-toolbar-button-on-color: var(--m3-on-secondary-container);
+  --ck-editor-widget-selection-color: var(--m3-primary);
+  --text-note-table-header-background: var(--m3-surface-container-high);
+  --inline-code-background-color: var(--m3-surface-container-highest);
+  --inline-code-border-color: var(--m3-outline-variant);
+  --inline-code-hover-background-color: color-mix(in srgb, var(--m3-primary) 12%, var(--m3-surface-container-highest));
+  --note-list-view-content-background: var(--m3-surface-container-low);
+}
+
+/* ── 3. Estilos del contenido de las notas de texto ─────────────────── */
+.ck-content h2:where(:not(.excalidraw *)) { color: var(--m3-primary); }
+.ck-content h3:where(:not(.excalidraw *)) { color: var(--m3-tertiary); }
+.ck-content h4:where(:not(.excalidraw *)),
+.ck-content h5:where(:not(.excalidraw *)),
+.ck-content h6:where(:not(.excalidraw *)) { color: var(--m3-on-surface-variant); }
+
+.ck-content blockquote {
+  background: var(--m3-surface-container-low);
+  border-inline-start: 4px solid var(--m3-primary) !important;
+}
+.ck-content blockquote:before,
+.ck-content blockquote:after { color: var(--m3-primary); opacity: .35; }
+
+.ck-content hr:where(:not(.excalidraw *)) { border-color: var(--m3-outline-variant) !important; }
+.ck-content ::marker { color: var(--m3-primary); }
+.ck-content mark:not([class]) {
+  background: var(--m3-tertiary-container);
+  color: var(--m3-on-tertiary-container);
+}

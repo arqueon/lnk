@@ -30,6 +30,7 @@
 .config/matugen/templates/quarto-matugen-light.scss
 .config/matugen/templates/quarto-matugen.scss
 .config/matugen/templates/strata-theme.toml
+.config/matugen/templates/trilium-theme.css
 .config/niri/animations.kdl
 .config/niri/config.kdl
 .config/niri/data/ai-apps.tsv
@@ -99,6 +100,7 @@
 .local/bin/hermina-tui
 .local/bin/nas-btb-unlock
 .local/bin/restore-herdr-agents
+.local/bin/trilium-tema-matugen
 .local/bin/variety-favorite-shared
 .local/bin/variety-favorites-bootstrap
 .p10k.zsh

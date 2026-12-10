@@ -1,0 +1,330 @@
+#!/usr/bin/env python3
+"""Tema de Trilium coloreado por matugen (Dux Shell).
+
+matugen (vía Dux) escribe ~/.cache/trilium-matugen/colors.css en cada cambio de
+fondo y llama a `trilium-tema-matugen hook`. Este script le agrega la tipografía
+de Dux (~/.cache/DankMaterialShell/dms-typography.json) y sube el resultado a la
+nota de tema de este equipo (#appTheme=dux-matugen-<host>, #appThemeBase=next)
+por ETAPI: primero al Trilium de escritorio local (cambio inmediato) y, si no está
+abierto, al servidor de sinope (llega por sync).
+
+La contraseña de Trilium la presta Agent Vault (av-access run) solo al proceso
+interno; se abre una sesión ETAPI efímera (login → cambios → logout).
+
+Uso:
+  trilium-tema-matugen hook          desde el post_hook de matugen (en segundo plano, con espera)
+  trilium-tema-matugen push [--force] compone y sube ahora
+  trilium-tema-matugen status        muestra estado local
+"""
+import fcntl
+import hashlib
+import json
+import os
+import socket
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+HOME = Path.home()
+HOST = socket.gethostname()
+THEME_NAME = f"dux-matugen-{HOST}"
+CACHE = HOME / ".cache/trilium-matugen"
+COLORS = CACHE / "colors.css"
+OUT = CACHE / "theme.css"
+STATE = HOME / ".local/state/trilium-matugen/state.json"
+LOCK = CACHE / ".lock"
+LOG = CACHE / "push.log"
+TYPO = HOME / ".cache/DankMaterialShell/dms-typography.json"
+
+AV = HOME / ".local/bin/av-access"
+AV_AGENT = os.environ.get("TRILIUM_MATUGEN_AV_AGENT", "claude")
+AV_REF = os.environ.get("TRILIUM_MATUGEN_AV_REF", "bw:dae6a4ad-b412-47c4-8f7c-d5494b2a9f46")
+SERVERS = [
+    os.environ.get("TRILIUM_MATUGEN_LOCAL", "http://127.0.0.1:37840"),
+    os.environ.get("TRILIUM_MATUGEN_SERVER", "http://100.107.89.3:37840"),
+]
+DEBOUNCE_S = 4
+
+WIDGET_JS = """// Recarga en vivo los temas/CSS de Trilium cuando cambia su nota
+// (la actualiza ~/.local/bin/trilium-tema-matugen en cada cambio de fondo de Dux).
+class DuxMatugenLiveReload extends api.BasicWidget {
+    get position() { return 1000; }
+    get parentWidget() { return "left-pane"; }
+
+    doRender() {
+        this.$widget = $("<div>").css("display", "none");
+    }
+
+    entitiesReloadedEvent({ loadResults }) {
+        const themeUrl = window.glob.customThemeCssUrl || "";
+        const ids = [themeUrl.split("/").pop(), ...(window.glob.appCssNoteIds || [])].filter(Boolean);
+        const touched = (id) =>
+            loadResults.isNoteContentReloaded?.(id) ||
+            (loadResults.noteIdToComponentId && id in loadResults.noteIdToComponentId);
+        for (const id of ids) {
+            if (!touched(id)) continue;
+            for (const link of document.head.querySelectorAll(`link[href*="api/notes/download/${id}"]`)) {
+                link.setAttribute("href", link.getAttribute("href").split("?")[0] + "?v=" + Date.now());
+            }
+        }
+    }
+}
+
+module.exports = new DuxMatugenLiveReload();
+"""
+
+
+def log(msg):
+    CACHE.mkdir(parents=True, exist_ok=True)
+    line = f"{time.strftime('%Y-%m-%d %H:%M:%S')} {msg}"
+    with LOG.open("a") as f:
+        f.write(line + "\n")
+    if sys.stderr.isatty():
+        print(line, file=sys.stderr)
+
+
+def load_state():
+    try:
+        return json.loads(STATE.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def save_state(state):
+    STATE.parent.mkdir(parents=True, exist_ok=True)
+    STATE.write_text(json.dumps(state, indent=2) + "\n")
+
+
+def css_str(name):
+    return '"' + name.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def typography_css():
+    try:
+        t = json.loads(TYPO.read_text())
+    except (OSError, ValueError):
+        return ""
+    body, mono, disp = t.get("fontFamily"), t.get("monoFontFamily"), t.get("displayFontFamily")
+    lines = ["", "/* ── 4. Tipografía de Dux (dms-typography.json) ─────────────────────── */", ":root {"]
+    if body:
+        lines += [f"  --main-font-family: {css_str(body)}, sans-serif;",
+                  "  --tree-font-family: var(--main-font-family);",
+                  "  --detail-font-family: var(--main-font-family);"]
+    if mono:
+        lines.append(f"  --monospace-font-family: {css_str(mono)}, monospace;")
+    if disp:
+        lines.append(f"  --dux-display-font-family: {css_str(disp)}, serif;")
+    lines.append("}")
+    if disp:
+        lines += ["input.note-title,",
+                  ".ck-content h2:where(:not(.excalidraw *)),",
+                  ".ck-content h3:where(:not(.excalidraw *)) {",
+                  "  font-family: var(--dux-display-font-family);",
+                  "  font-weight: 400;",
+                  "}"]
+    return "\n".join(lines) + "\n"
+
+
+def compose():
+    if not COLORS.exists():
+        raise SystemExit(f"falta {COLORS}: ¿corrió matugen con la plantilla trilium?")
+    css = COLORS.read_text() + typography_css()
+    OUT.write_text(css)
+    return css, hashlib.sha256(css.encode()).hexdigest()
+
+
+# ── ETAPI ──────────────────────────────────────────────────────────────
+class Etapi:
+    def __init__(self, base, token=None):
+        self.base, self.token = base.rstrip("/"), token
+
+    def req(self, method, path, body=None, ctype="application/json", timeout=15):
+        data = None
+        if body is not None:
+            data = body.encode() if isinstance(body, str) else json.dumps(body).encode()
+        r = urllib.request.Request(self.base + "/etapi" + path, data=data, method=method)
+        if data is not None:
+            r.add_header("Content-Type", ctype)
+        if self.token:
+            r.add_header("Authorization", self.token)
+        with urllib.request.urlopen(r, timeout=timeout) as resp:
+            raw = resp.read()
+        return json.loads(raw) if raw and resp.headers.get_content_type() == "application/json" else raw
+
+    def alive(self):
+        try:
+            self.req("GET", "/app-info", timeout=3)
+        except urllib.error.HTTPError:
+            return True  # 401 sin token: el servidor responde
+        except OSError:
+            return False
+        return True
+
+    def login(self, password):
+        self.token = self.req("POST", "/auth/login", {"password": password, "tokenName": f"dux-matugen ({HOST})"})["authToken"]
+
+    def logout(self):
+        try:
+            self.req("POST", "/auth/logout")
+        except OSError:
+            pass
+
+
+def find_note(api, label, value, cached_id):
+    if cached_id:
+        try:
+            n = api.req("GET", f"/notes/{cached_id}")
+            if any(a["name"] == label and a["value"] == value for a in n.get("attributes", [])):
+                return cached_id
+        except urllib.error.HTTPError:
+            pass
+    q = urllib.parse.quote(f'#{label}="{value}"')
+    res = api.req("GET", f"/notes?search={q}&limit=2").get("results", [])
+    return res[0]["noteId"] if res else None
+
+
+def add_label(api, note_id, name, value=""):
+    api.req("POST", "/attributes", {"noteId": note_id, "type": "label", "name": name, "value": value})
+
+
+def ensure_notes(api, state, css):
+    theme_id = find_note(api, "appTheme", THEME_NAME, state.get("themeNoteId"))
+    if not theme_id:
+        root_id = find_note(api, "duxMatugenRoot", "", state.get("rootNoteId"))
+        if not root_id:
+            root_id = api.req("POST", "/create-note", {
+                "parentNoteId": "root", "title": "Temas Dux · matugen", "type": "text",
+                "content": "<p>Temas de Trilium coloreados por matugen desde Dux Shell, uno por equipo. "
+                           "Los actualiza <code>~/.local/bin/trilium-tema-matugen</code>; no los edites a mano.</p>",
+            })["note"]["noteId"]
+            add_label(api, root_id, "duxMatugenRoot")
+            add_label(api, root_id, "iconClass", "bx bx-palette")
+            log(f"creada nota raíz {root_id}")
+        state["rootNoteId"] = root_id
+        theme_id = api.req("POST", "/create-note", {
+            "parentNoteId": root_id, "title": f"Dux · matugen ({HOST})",
+            "type": "code", "mime": "text/css", "content": css,
+        })["note"]["noteId"]
+        add_label(api, theme_id, "appTheme", THEME_NAME)
+        add_label(api, theme_id, "appThemeBase", "next")
+        log(f"creada nota de tema {theme_id} (#appTheme={THEME_NAME})")
+    state["themeNoteId"] = theme_id
+
+    if not find_note(api, "duxMatugenLiveReload", "", state.get("widgetNoteId")):
+        parent = state.get("rootNoteId") or "root"
+        wid = api.req("POST", "/create-note", {
+            "parentNoteId": parent, "title": "Recarga en vivo del tema (widget)",
+            "type": "code", "mime": "application/javascript;env=frontend", "content": WIDGET_JS,
+        })["note"]["noteId"]
+        add_label(api, wid, "widget")
+        add_label(api, wid, "duxMatugenLiveReload")
+        state["widgetNoteId"] = wid
+        log(f"creado widget de recarga {wid}")
+    return theme_id
+
+
+def push_inner(force):
+    password = os.environ.pop("TRILIUM_PW", None)
+    if not password:
+        raise SystemExit("sin TRILIUM_PW")
+    css, digest = compose()
+    state = load_state()
+    if not force and state.get("lastHash") == digest:
+        log("sin cambios")
+        return
+    errors = []
+    for base in SERVERS:
+        api = Etapi(base)
+        if not api.alive():
+            errors.append(f"{base}: no responde")
+            continue
+        try:
+            api.login(password)
+        except urllib.error.HTTPError as e:
+            errors.append(f"{base}: login {e.code}")
+            continue
+        try:
+            theme_id = ensure_notes(api, state, css)
+            api.req("PUT", f"/notes/{theme_id}/content", css, ctype="text/plain")
+        except (OSError, KeyError, ValueError) as e:
+            errors.append(f"{base}: {e}")
+            continue
+        finally:
+            api.logout()
+        state.update(lastHash=digest, lastPush=time.strftime("%Y-%m-%dT%H:%M:%S%z"), lastServer=base)
+        save_state(state)
+        log(f"tema subido a {base} (nota {theme_id})")
+        return
+    save_state(state)
+    log("FALLO: " + "; ".join(errors))
+    raise SystemExit(1)
+
+
+def push(force):
+    CACHE.mkdir(parents=True, exist_ok=True)
+    with LOCK.open("w") as lk:
+        fcntl.flock(lk, fcntl.LOCK_EX)
+        _, digest = compose()
+        if not force and load_state().get("lastHash") == digest:
+            log("sin cambios")
+            return 0
+        cmd = [str(AV), "--agent", AV_AGENT, "run", "--ref", AV_REF, "--env", "TRILIUM_PW=data.password",
+               "--timeout", "90", "--", sys.executable, "-I", os.path.realpath(__file__), "_inner"]
+        if force:
+            cmd.append("--force")
+        return subprocess.run(cmd).returncode
+
+
+def hook():
+    # Desacoplarse de matugen: no frenar el cambio de fondo.
+    if os.fork():
+        return 0
+    os.setsid()
+    devnull = os.open(os.devnull, os.O_RDWR)
+    for fd in (0, 1, 2):
+        os.dup2(devnull, fd)
+    stamp = COLORS.stat().st_mtime if COLORS.exists() else 0
+    time.sleep(DEBOUNCE_S)
+    if COLORS.exists() and COLORS.stat().st_mtime != stamp:
+        os._exit(0)  # llegó otro cambio; lo sube el hook más reciente
+    try:
+        rc = push(False)
+    except SystemExit as e:
+        rc = e.code if isinstance(e.code, int) else 1
+    except Exception as e:  # noqa: BLE001
+        log(f"FALLO hook: {e!r}")
+        rc = 1
+    os._exit(rc or 0)
+
+
+def status():
+    s = load_state()
+    print(f"tema: {THEME_NAME}")
+    for k in ("themeNoteId", "widgetNoteId", "rootNoteId", "lastPush", "lastServer"):
+        print(f"{k}: {s.get(k, '—')}")
+    print(f"colores: {COLORS} ({'ok' if COLORS.exists() else 'falta'})")
+    if LOG.exists():
+        print("últimas líneas del log:")
+        print("".join(LOG.read_text().splitlines(keepends=True)[-5:]), end="")
+
+
+if __name__ == "__main__":
+    args = sys.argv[1:]
+    cmd = args[0] if args else "push"
+    force = "--force" in args
+    if cmd == "hook":
+        sys.exit(hook())
+    if cmd == "push":
+        sys.exit(push(force))
+    if cmd == "_inner":
+        push_inner(force)
+        sys.exit(0)
+    if cmd == "status":
+        status()
+        sys.exit(0)
+    print(__doc__)
+    sys.exit(2)
