@@ -49,10 +49,10 @@ SERVERS = [
 ]
 DEBOUNCE_S = 4
 
-WIDGET_JS = """// Recarga en vivo los temas/CSS de Trilium cuando cambia su nota
-// (la actualiza ~/.local/bin/trilium-tema-matugen en cada cambio de fondo de Dux).
-// Script de arranque (#run=frontendStartup): cada 3 s compara el blobId de la nota
-// del tema en la caché local (froca, sin red) y, si cambió, recarga su <link>.
+WIDGET_JS = """// Live-reloads Trilium theme/CSS notes when their content changes
+// (trilium-matugen-sync updates the note on every Dux palette change).
+// Startup script (#run=frontendStartup): every 3 s compares the theme note blobId
+// in the local cache (froca, no network) and reloads its <link> when it changed.
 (() => {
     if (window.__duxMatugenLiveReload) return;
     window.__duxMatugenLiveReload = true;
