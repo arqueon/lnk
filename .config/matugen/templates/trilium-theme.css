@@ -3,10 +3,13 @@
  * y estilos de texto. Claro y oscuro siguen el modo de Dux vía
  * prefers-color-scheme (Electron lee color-scheme del portal).
  * Lo sube a Trilium ~/.local/bin/trilium-tema-matugen (post_hook).
+ *
+ * Los bloques usan :root:root (más específico que :root) porque Trilium 0.106
+ * carga el tema base Next DESPUÉS del tema propio y, si no, sus variables ganan.
  */
 
 /* ── 1. Tokens M3 (los rellena matugen) ─────────────────────────────── */
-:root {
+:root:root {
   --theme-style: light;
   --theme-style-auto: true;
   --mermaid-theme: default;
@@ -41,7 +44,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:root {
     --theme-style: dark;
     --mermaid-theme: dark;
 
@@ -76,7 +79,7 @@
 }
 
 /* ── 2. Tokens M3 → variables del tema Next ─────────────────────────── */
-:root {
+:root:root {
   --m3-hover: color-mix(in srgb, var(--m3-on-surface) 8%, transparent);
   --m3-pressed: color-mix(in srgb, var(--m3-on-surface) 12%, transparent);
 

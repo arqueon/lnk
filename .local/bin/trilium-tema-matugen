@@ -51,30 +51,30 @@ DEBOUNCE_S = 4
 
 WIDGET_JS = """// Recarga en vivo los temas/CSS de Trilium cuando cambia su nota
 // (la actualiza ~/.local/bin/trilium-tema-matugen en cada cambio de fondo de Dux).
-class DuxMatugenLiveReload extends api.BasicWidget {
-    get position() { return 1000; }
-    get parentWidget() { return "left-pane"; }
-
-    doRender() {
-        this.$widget = $("<div>").css("display", "none");
-    }
-
-    entitiesReloadedEvent({ loadResults }) {
-        const themeUrl = window.glob.customThemeCssUrl || "";
-        const ids = [themeUrl.split("/").pop(), ...(window.glob.appCssNoteIds || [])].filter(Boolean);
-        const touched = (id) =>
-            loadResults.isNoteContentReloaded?.(id) ||
-            (loadResults.noteIdToComponentId && id in loadResults.noteIdToComponentId);
-        for (const id of ids) {
-            if (!touched(id)) continue;
+// Script de arranque (#run=frontendStartup): cada 3 s compara el blobId de la nota
+// del tema en la caché local (froca, sin red) y, si cambió, recarga su <link>.
+(() => {
+    if (window.__duxMatugenLiveReload) return;
+    window.__duxMatugenLiveReload = true;
+    const seen = {};
+    const noteIds = () => {
+        const themeUrl = (window.glob.customThemeCssUrl || "").split("?")[0];
+        return [themeUrl.split("/").pop(), ...(window.glob.appCssNoteIds || [])].filter(Boolean);
+    };
+    async function check() {
+        for (const id of noteIds()) {
+            const note = await api.getNote(id);
+            if (!note) continue;
+            if (seen[id] === undefined) { seen[id] = note.blobId; continue; }
+            if (seen[id] === note.blobId) continue;
+            seen[id] = note.blobId;
             for (const link of document.head.querySelectorAll(`link[href*="api/notes/download/${id}"]`)) {
                 link.setAttribute("href", link.getAttribute("href").split("?")[0] + "?v=" + Date.now());
             }
         }
     }
-}
-
-module.exports = new DuxMatugenLiveReload();
+    setInterval(() => check().catch(() => {}), 3000);
+})();
 """
 
 
@@ -109,7 +109,7 @@ def typography_css():
     except (OSError, ValueError):
         return ""
     body, mono, disp = t.get("fontFamily"), t.get("monoFontFamily"), t.get("displayFontFamily")
-    lines = ["", "/* ── 4. Tipografía de Dux (dms-typography.json) ─────────────────────── */", ":root {"]
+    lines = ["", "/* ── 4. Tipografía de Dux (dms-typography.json) ─────────────────────── */", ":root:root {"]
     if body:
         lines += [f"  --main-font-family: {css_str(body)}, sans-serif;",
                   "  --tree-font-family: var(--main-font-family);",
@@ -214,16 +214,29 @@ def ensure_notes(api, state, css):
         log(f"creada nota de tema {theme_id} (#appTheme={THEME_NAME})")
     state["themeNoteId"] = theme_id
 
-    if not find_note(api, "duxMatugenLiveReload", "", state.get("widgetNoteId")):
+    wid = find_note(api, "duxMatugenLiveReload", "", state.get("widgetNoteId"))
+    if not wid:
         parent = state.get("rootNoteId") or "root"
         wid = api.req("POST", "/create-note", {
-            "parentNoteId": parent, "title": "Recarga en vivo del tema (widget)",
+            "parentNoteId": parent, "title": "Recarga en vivo del tema",
             "type": "code", "mime": "application/javascript;env=frontend", "content": WIDGET_JS,
         })["note"]["noteId"]
-        add_label(api, wid, "widget")
+        add_label(api, wid, "run", "frontendStartup")
         add_label(api, wid, "duxMatugenLiveReload")
-        state["widgetNoteId"] = wid
-        log(f"creado widget de recarga {wid}")
+        log(f"creado script de recarga {wid}")
+    else:
+        note = api.req("GET", f"/notes/{wid}")
+        attrs = note.get("attributes", [])
+        for a in attrs:
+            if a["name"] == "widget":
+                api.req("DELETE", f"/attributes/{a['attributeId']}")
+        if not any(a["name"] == "run" and a["value"] == "frontendStartup" for a in attrs):
+            add_label(api, wid, "run", "frontendStartup")
+        current = api.req("GET", f"/notes/{wid}/content")
+        if (current.decode() if isinstance(current, bytes) else str(current)) != WIDGET_JS:
+            api.req("PUT", f"/notes/{wid}/content", WIDGET_JS, ctype="text/plain")
+            log(f"actualizado script de recarga {wid}")
+    state["widgetNoteId"] = wid
     return theme_id
 
 
