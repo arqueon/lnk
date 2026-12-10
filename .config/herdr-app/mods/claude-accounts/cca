@@ -1,0 +1,1031 @@
+#!/bin/sh
+# cca — Claude Code accounts for Herdr (Linux + claude-cuenta + macOS compatible).
+# Reads ~/.config/claude-cuenta/mapa.conf & activa when present; otherwise falls back to
+# ~/.claude (default) + ~/.claude-accounts/*.
+
+set -u
+
+TOWER="${XDG_STATE_HOME:-$HOME/.local/state}/herdr-tower"
+STATE="$TOWER/usage"
+HERE=$(cd "$(dirname "$(readlink -f "$0" 2>/dev/null || printf %s "$0")")" && pwd)
+CURRENT="$TOWER/current"
+CODEX_CURRENT="$TOWER/codex-current"
+LABELS="$TOWER/labels"
+SHARED="projects history.jsonl file-history todos plans tasks teams paste-cache session-env sessions"
+
+CC_CFG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/claude-cuenta"
+MAPA_FILE="$CC_CFG_DIR/mapa.conf"
+ACTIVA_FILE="$CC_CFG_DIR/activa"
+
+die() { printf 'cca: %s\n' "$*" >&2; exit 1; }
+die_as() { code=$1; shift; printf 'cca: %s\n' "$*" >&2; exit "$code"; }
+
+reserved_name() {
+  case "$1" in ls|add|share|use|current|shell-init|refresh|help|'-'*) return 0 ;; esac
+  return 1
+}
+
+folder_reserved() {
+  case "$1" in codex) return 0 ;; esac
+  return 1
+}
+
+model_exists() {
+  command -v node >/dev/null 2>&1 || return 1
+  node "$HERE/models.mjs" exists "$TOWER" "$1" >/dev/null 2>&1
+}
+
+valid_name() {
+  case "$1" in ''|*[!A-Za-z0-9_-]*) return 1 ;; esac
+  reserved_name "$1" && return 1
+  return 0
+}
+
+expand_dir() {
+  v=$1
+  case "$v" in
+    "~/"*) v="$HOME/${v#\~/}" ;;
+    "~") v="$HOME" ;;
+  esac
+  printf '%s\n' "${v%/}"
+}
+
+json_path_for_dir() {
+  d=${1%/}
+  if [ "$d" = "$HOME/.claude" ]; then
+    printf '%s/.claude.json\n' "$HOME"
+  else
+    printf '%s/.claude.json\n' "$d"
+  fi
+}
+
+# Outputs "name<TAB>dir<TAB>claude_json" for every account in claude-cuenta mapa.conf.
+mapa_entries() {
+  [ -r "$MAPA_FILE" ] || return 1
+  found=0
+  while IFS= read -r raw || [ -n "$raw" ]; do
+    line=${raw%%#*}
+    case "$line" in *=*) ;; *) continue ;; esac
+    k=${line%%=*}
+    v=${line#*=}
+    k=$(printf '%s' "$k" | tr -d '[:space:]')
+    v=$(printf '%s' "$v" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
+    [ -n "$k" ] && [ -n "$v" ] || continue
+    valid_name "$k" || continue
+    d=$(expand_dir "$v")
+    printf '%s\t%s\t%s\n' "$k" "$d" "$(json_path_for_dir "$d")"
+    found=1
+  done < "$MAPA_FILE"
+  [ "$found" -eq 1 ]
+}
+
+use_mapa() {
+  [ -r "$MAPA_FILE" ] && [ -n "$(mapa_entries 2>/dev/null | head -n 1)" ]
+}
+
+# Outputs "name<TAB>dir<TAB>claude_json" for all accounts.
+all_accounts() {
+  if use_mapa; then
+    mapa_entries
+    return 0
+  fi
+  printf 'default\t%s/.claude\t%s/.claude.json\n' "$HOME" "$HOME"
+  for d in "$HOME"/.claude-accounts/*/; do
+    [ -d "$d" ] || continue
+    d=${d%/}
+    n=${d##*/}
+    [ "$n" = default ] && continue
+    valid_name "$n" || continue
+    printf '%s\t%s\t%s/.claude.json\n' "$n" "$d" "$d"
+  done
+}
+
+dir_of() {
+  all_accounts | awk -F '\t' -v n="$1" '$1 == n { print $2; exit }'
+}
+
+name_of_dir() {
+  target=${1%/}
+  hit=$(all_accounts | awk -F '\t' -v t="$target" '$2 == t { print $1; exit }')
+  if [ -n "$hit" ]; then
+    printf '%s\n' "$hit"
+    return 0
+  fi
+  case "$target" in
+    "$HOME/.claude") printf 'default\n' ;;
+    "$HOME"/.claude-accounts/*) printf '%s\n' "${target##*/}" ;;
+    *) printf '%s\n' "${target##*/}" ;;
+  esac
+}
+
+account_exists() {
+  [ -n "$(dir_of "$1")" ]
+}
+
+first_account_name() {
+  all_accounts | awk -F '\t' 'NR == 1 { print $1; exit }'
+}
+
+current_account() {
+  if [ -n "${CLAUDE_CONFIG_DIR:-}" ]; then
+    name_of_dir "$CLAUDE_CONFIG_DIR"
+    return
+  fi
+  if [ -n "${CLAUDE_CUENTA:-}" ] && account_exists "$CLAUDE_CUENTA"; then
+    printf '%s\n' "$CLAUDE_CUENTA"
+    return
+  fi
+  if use_mapa; then
+    current_default
+    return
+  fi
+  name_of_dir "$HOME/.claude"
+}
+
+current_default() {
+  if use_mapa; then
+    name=
+    if [ -r "$ACTIVA_FILE" ]; then
+      while IFS= read -r raw || [ -n "$raw" ]; do
+        line=${raw%%#*}
+        line=$(printf '%s' "$line" | tr -d '[:space:]')
+        if [ -n "$line" ]; then name=$line; break; fi
+      done < "$ACTIVA_FILE"
+    fi
+    if [ -n "$name" ] && account_exists "$name"; then
+      printf '%s\n' "$name"
+    else
+      first_account_name
+    fi
+    return 0
+  fi
+  name=
+  if [ -r "$CURRENT" ]; then
+    IFS= read -r name < "$CURRENT" || [ -n "$name" ] || name=
+  fi
+  if [ -n "$name" ] && [ "$name" != default ]; then
+    if valid_name "$name"; then
+      [ -d "$HOME/.claude-accounts/$name" ] || model_exists "$name" || name=
+    else
+      name=
+    fi
+  fi
+  printf '%s\n' "${name:-default}"
+}
+
+current_codex() {
+  name=
+  if [ -r "$CODEX_CURRENT" ]; then
+    IFS= read -r name < "$CODEX_CURRENT" || [ -n "$name" ] || name=
+  fi
+  if [ -n "$name" ] && [ "$name" != default ]; then
+    if valid_name "$name" && [ -d "$HOME/.codex-accounts/$name" ]; then :
+    else name=
+    fi
+  fi
+  printf '%s\n' "${name:-default}"
+}
+
+label_of() {
+  [ -r "$LABELS" ] || return 1
+  v=$(awk -F '\t' -v n="$1" '$1 == n { print $2; exit }' "$LABELS" 2>/dev/null)
+  [ -n "$v" ] || return 1
+  printf '%s\n' "$v"
+}
+
+display_name() {
+  l=$(label_of "$1") && { printf '%s (%s)\n' "$l" "$1"; return; }
+  printf '%s\n' "$1"
+}
+
+valid_label() {
+  [ -n "$1" ] || return 1
+  case "$1" in *[[:cntrl:]]*) return 1 ;; esac
+  [ "${#1}" -le 24 ] || return 1
+  return 0
+}
+
+email() {
+  if [ -f "$1" ]; then
+    e=$(grep -oE '"emailAddress"[[:space:]]*:[[:space:]]*"([^"\\]|\\.)*"' "$1" 2>/dev/null | head -n 1 | sed -E 's/^"emailAddress"[[:space:]]*:[[:space:]]*"//; s/"$//' | tr -d '\000-\037')
+    if [ -n "$e" ]; then printf '%s\n' "$e"; return; fi
+  fi
+  printf 'not signed in\n'
+}
+
+val() {
+  printf '%s' "$1" | grep -o "\"$2\":[0-9][0-9.]*" 2>/dev/null | head -n 1 | cut -d: -f2
+}
+
+# Picks the best/freshest JSON window object ("five_hour" or "seven_day") across tap and API files.
+usage_pick() {
+  f="$STATE/$1.json"
+  api="$STATE/$1.api.json"
+  tap_obj=
+  api_obj=
+  [ -f "$f" ] && tap_obj=$(grep -o "\"$2\":{[^}]*}" "$f" 2>/dev/null | head -n 1)
+  [ -f "$api" ] && api_obj=$(grep -o "\"$2\":{[^}]*}" "$api" 2>/dev/null | head -n 1)
+  if [ -n "$api_obj" ] && [ -z "$tap_obj" ]; then
+    printf '%s\n' "$api_obj"
+    return 0
+  fi
+  if [ -n "$tap_obj" ] && [ -z "$api_obj" ]; then
+    printf '%s\n' "$tap_obj"
+    return 0
+  fi
+  [ -n "$api_obj" ] || return 1
+  fetched=$(grep -oE '"fetched_at":[0-9]+' "$api" 2>/dev/null | head -n 1 | cut -d: -f2)
+  updated=$(grep -oE '"updated_at":[0-9]+' "$f" 2>/dev/null | head -n 1 | cut -d: -f2)
+  if [ "${fetched:-0}" -ge "${updated:-0}" ] 2>/dev/null; then
+    printf '%s\n' "$api_obj"
+  else
+    printf '%s\n' "$tap_obj"
+  fi
+}
+
+# "used resets_at" for one window, with a window past its reset read as 0 %.
+usage_get() {
+  obj=$(usage_pick "$1" "$2") || return 1
+  [ -n "$obj" ] || return 1
+  used=$(val "$obj" used)
+  [ -n "$used" ] || return 1
+  reset=$(val "$obj" resets_at)
+  if [ -n "$reset" ] && [ "$reset" -le "$(date +%s)" ] 2>/dev/null; then
+    printf '0 \n'
+  else
+    printf '%s %s\n' "$used" "$reset"
+  fi
+}
+
+hhmm() {
+  if date -d "@$1" +%H:%M >/dev/null 2>&1; then
+    date -d "@$1" +%H:%M
+  else
+    date -r "$1" +%H:%M 2>/dev/null
+  fi
+}
+
+pct_of() { printf '%.0f' "$1" 2>/dev/null || printf '%s' "$1"; }
+
+json_esc() {
+  printf '%s' "$1" | tr -d '\000-\037' | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'
+}
+
+json_email() {
+  e=$(email "$1")
+  if [ "$e" = "not signed in" ]; then
+    printf 'null'
+  else
+    if printf '%s' "$e" | grep -qE '^([^"\\]|\\["\\/bfnrt]|\\u[0-9a-fA-F]{4})*$'; then
+      printf '"%s"' "$e"
+    else
+      printf 'null'
+    fi
+  fi
+}
+
+json_window() {
+  obj=$(usage_pick "$1" "$2") || { printf 'null'; return 0; }
+  used=$(val "$obj" used)
+  if [ -z "$obj" ] || [ -z "$used" ]; then printf 'null'; return 0; fi
+  reset=$(val "$obj" resets_at)
+  if [ -n "$reset" ] && [ "$reset" -le "$(date +%s)" ] 2>/dev/null; then
+    used=0
+  fi
+  if [ -n "$reset" ]; then
+    printf '{"used":%s,"resets_at":%s}' "$used" "$reset"
+  else
+    printf '{"used":%s,"resets_at":null}' "$used"
+  fi
+}
+
+json_updated() {
+  f="$STATE/$1.json"
+  api="$STATE/$1.api.json"
+  u1=0
+  u2=0
+  [ -f "$f" ] && u1=$(grep -oE '"updated_at":[0-9]+' "$f" 2>/dev/null | head -n 1 | cut -d: -f2)
+  [ -f "$api" ] && u2=$(grep -oE '"fetched_at":[0-9]+' "$api" 2>/dev/null | head -n 1 | cut -d: -f2)
+  u1=${u1:-0}
+  u2=${u2:-0}
+  if [ "$u2" -gt "$u1" ] 2>/dev/null; then u=$u2; else u=$u1; fi
+  if [ "$u" -gt 0 ] 2>/dev/null; then printf '%s' "$u"; else printf 'null'; fi
+}
+
+usage_cell() {
+  width=$3
+  if ! vals=$(usage_get "$1" "$2"); then
+    printf '–'
+    n=$((width - 1))
+  else
+    used=${vals%% *}
+    reset=${vals#* }
+    pct=$(pct_of "$used")
+    if [ -n "$reset" ] && [ "$pct" -ge 90 ] 2>/dev/null; then
+      printf '%s%% ↻%s' "$pct" "$(hhmm "$reset")"
+      n=$((width - ${#pct} - 8))
+    else
+      printf '%s%%' "$pct"
+      n=$((width - ${#pct} - 1))
+    fi
+  fi
+  while [ "$n" -gt 0 ]; do printf ' '; n=$((n - 1)); done
+}
+
+color=
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
+  OFF=$(printf '\033[0m')
+  BOLD=$(printf '\033[1m')
+  DIM=$(printf '\033[2m')
+  AMBER=$(printf '\033[33m')
+  RED=$(printf '\033[31m')
+else
+  OFF= BOLD= DIM= AMBER= RED=
+fi
+
+cmd_ls_json() {
+  gdef=$(current_default)
+  best_name=
+  best_used=
+  accts=$(all_accounts)
+  OLDIFS=$IFS
+  IFS='
+'
+  for row in $accts; do
+    n=$(printf '%s' "$row" | cut -f1)
+    vals=$(usage_get "$n" five_hour) || continue
+    used=${vals%% *}
+    if [ -z "$best_used" ] || awk -v a="$used" -v b="$best_used" 'BEGIN { exit !(a + 0 < b + 0) }'; then
+      best_used=$used
+      best_name=$n
+    fi
+  done
+
+  printf '{"current":"%s","accounts":[' "$(json_esc "$gdef")"
+  sep=
+  for row in $accts; do
+    n=$(printf '%s' "$row" | cut -f1)
+    jf=$(printf '%s' "$row" | cut -f3)
+    best=false
+    [ "$n" = "$best_name" ] && best=true
+    printf '%s{"name":"%s","email":%s,"five_hour":%s,"seven_day":%s,"updated_at":%s,"best":%s}' \
+      "$sep" "$(json_esc "$n")" "$(json_email "$jf")" \
+      "$(json_window "$n" five_hour)" "$(json_window "$n" seven_day)" \
+      "$(json_updated "$n")" "$best"
+    sep=,
+  done
+  IFS=$OLDIFS
+  printf ']}\n'
+}
+
+cmd_ls() {
+  if [ "${1:-}" = --json ]; then
+    cmd_ls_json
+    return
+  fi
+  cur=$(current_account)
+  best_name=
+  best_used=
+  printf '%s  %-11.11s %-27.27s %-11.11s %-11.11s%s\n' "$DIM" "NAME" "EMAIL" "5H" "7D" "$OFF"
+  accts=$(all_accounts)
+  OLDIFS=$IFS
+  IFS='
+'
+  for row in $accts; do
+    name=$(printf '%s' "$row" | cut -f1)
+    file=$(printf '%s' "$row" | cut -f3)
+    mark=
+    [ "$name" = "$cur" ] && mark='*'
+    mail=$(email "$file")
+    fivecolor=
+    vals=$(usage_get "$name" five_hour) && {
+      used=${vals%% *}
+      if [ -z "$best_used" ] || awk -v a="$used" -v b="$best_used" 'BEGIN { exit !(a + 0 < b + 0) }'; then
+        best_used=$used
+        best_name=$name
+      fi
+      [ "$(pct_of "$used")" -ge 100 ] 2>/dev/null && fivecolor=$RED
+    }
+    printf '%s%-1.1s%s ' "$AMBER" "$mark" "$OFF"
+    printf '%s%-11s%s ' "$BOLD" "$(display_name "$name")" "$OFF"
+    printf '%s%-27.27s%s ' "$DIM" "$mail" "$OFF"
+    printf '%s' "$fivecolor"; usage_cell "$name" five_hour 11; printf '%s ' "$OFF"
+    printf '%s' "$DIM"; usage_cell "$name" seven_day 11; printf '%s\n' "$OFF"
+  done
+  IFS=$OLDIFS
+  printf '\n'
+  if [ -n "$best_name" ]; then
+    printf 'Most 5h headroom: %s%s%s\n' "$BOLD" "$(display_name "$best_name")" "$OFF"
+  else
+    printf 'Most 5h headroom: –\n'
+  fi
+}
+
+usage_line() {
+  five=$(usage_pick "$1" five_hour 2>/dev/null || true)
+  seven=$(usage_pick "$1" seven_day 2>/dev/null || true)
+  api="$STATE/$1.api.json"
+  fable=
+  [ -f "$api" ] && fable=$(grep -o '"fable":{[^}]*}' "$api" 2>/dev/null | head -n 1)
+  [ -n "$five" ] || [ -n "$seven" ] || [ -n "$fable" ] || return 0
+  printf 'U\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$1" \
+    "$(val "$five" used)" "$(val "$five" resets_at)" \
+    "$(val "$seven" used)" "$(val "$seven" resets_at)" \
+    "$(val "$fable" used)" "$(val "$fable" resets_at)"
+}
+
+plan_line() {
+  [ -f "$2" ] || return 0
+  p=$(grep -oE '"planDisplayName"[[:space:]]*:[[:space:]]*"[^"]*"' "$2" 2>/dev/null | head -n 1 | sed -E 's/.*:[[:space:]]*"//; s/"$//' | tr -d '\000-\037')
+  [ -n "$p" ] && printf 'P\t%s\t%s\n' "$1" "$p"
+  return 0
+}
+
+find_real_claude() {
+  if [ -n "${CLAUDE_REAL_BIN:-}" ] && [ -x "${CLAUDE_REAL_BIN}" ]; then
+    printf '%s\n' "$CLAUDE_REAL_BIN"
+    return 0
+  fi
+  if [ -x /usr/bin/claude ]; then
+    printf '/usr/bin/claude\n'
+    return 0
+  fi
+  command -v claude 2>/dev/null || return 1
+}
+
+# Refreshes an expired short-lived OAuth accessToken via official `claude auth status` (non-interactive).
+refresh_oauth_token() {
+  dir=$1
+  real_claude=$(find_real_claude) || return 1
+  if [ "$dir" = "$HOME/.claude" ]; then
+    if command -v timeout >/dev/null 2>&1; then
+      env -u CLAUDE_CONFIG_DIR -u CLAUDE_CUENTA timeout 12 "$real_claude" auth status >/dev/null 2>&1
+    else
+      env -u CLAUDE_CONFIG_DIR -u CLAUDE_CUENTA "$real_claude" auth status >/dev/null 2>&1
+    fi
+  else
+    if command -v timeout >/dev/null 2>&1; then
+      env -u CLAUDE_CUENTA CLAUDE_CONFIG_DIR="$dir" timeout 12 "$real_claude" auth status >/dev/null 2>&1
+    else
+      env -u CLAUDE_CUENTA CLAUDE_CONFIG_DIR="$dir" "$real_claude" auth status >/dev/null 2>&1
+    fi
+  fi
+}
+
+api_fetch() {
+  name=$1 dir=$2
+  cred_file="$dir/.credentials.json"
+  body=
+  rc=1
+  if [ -r "$cred_file" ]; then
+    body=$(node "$HERE/usage-api.mjs" < "$cred_file" 2>/dev/null)
+    rc=$?
+    if [ "$rc" -eq 2 ]; then
+      # HTTP 401: short-lived accessToken expired; ask claude to refresh via its own OAuth flow, retry once.
+      if refresh_oauth_token "$dir"; then
+        body=$(node "$HERE/usage-api.mjs" < "$cred_file" 2>/dev/null)
+        rc=$?
+      fi
+    fi
+  elif command -v security >/dev/null 2>&1; then
+    if [ "$dir" = "$HOME/.claude" ]; then svc="Claude Code-credentials"
+    else svc="Claude Code-credentials-$(printf '%s' "$dir" | shasum -a 256 | cut -c1-8)"; fi
+    creds=$(security find-generic-password -s "$svc" -w 2>/dev/null) || return 0
+    body=$(printf '%s' "$creds" | node "$HERE/usage-api.mjs" 2>/dev/null)
+    rc=$?
+  else
+    return 0
+  fi
+  [ "$rc" -eq 0 ] && [ -n "$body" ] || return 0
+  mkdir -p "$STATE" && printf '%s' "$body" > "$STATE/$name.api.json.tmp.$$" && mv "$STATE/$name.api.json.tmp.$$" "$STATE/$name.api.json"
+}
+
+api_fetch_all() {
+  accts=$(all_accounts)
+  OLDIFS=$IFS
+  IFS='
+'
+  for row in $accts; do
+    n=$(printf '%s' "$row" | cut -f1)
+    d=$(printf '%s' "$row" | cut -f2)
+    [ -d "$d" ] || continue
+    api_fetch "$n" "$d"
+  done
+  IFS=$OLDIFS
+}
+
+# At most every 5 minutes (or immediately if a logged-in account has no cached api.json yet),
+# in the background with a lock dir so concurrent porcelain calls never pile up.
+api_refresh() {
+  command -v node >/dev/null 2>&1 || return 0
+  mkdir -p "$STATE" 2>/dev/null || return 0
+  stamp="$STATE/.api-fetch"
+  need=0
+  if [ -z "$(find "$stamp" -mmin -5 2>/dev/null)" ]; then
+    need=1
+  else
+    accts=$(all_accounts)
+    OLDIFS=$IFS
+    IFS='
+'
+    for row in $accts; do
+      n=$(printf '%s' "$row" | cut -f1)
+      d=$(printf '%s' "$row" | cut -f2)
+      if [ -r "$d/.credentials.json" ] && [ ! -f "$STATE/$n.api.json" ]; then
+        need=1
+        break
+      fi
+    done
+    IFS=$OLDIFS
+  fi
+  [ "$need" -eq 1 ] || return 0
+  lock="$STATE/.api-fetch.lock"
+  if [ -d "$lock" ] && [ -n "$(find "$lock" -maxdepth 0 -mmin +2 2>/dev/null)" ]; then
+    rmdir "$lock" 2>/dev/null || true
+  fi
+  mkdir "$lock" 2>/dev/null || return 0
+  : > "$stamp"
+  (
+    trap 'rmdir "$lock" 2>/dev/null || true' EXIT
+    api_fetch_all
+  ) </dev/null >/dev/null 2>&1 &
+}
+
+cmd_refresh() {
+  command -v node >/dev/null 2>&1 || die "node is required to refresh usage"
+  mkdir -p "$STATE" || die "Could not create $STATE"
+  : > "$STATE/.api-fetch"
+  api_fetch_all
+}
+
+porcelain_label() {
+  l=$(label_of "$1") || return 0
+  printf 'L\t%s\t%s\n' "$1" "$l"
+}
+
+codex_row() {
+  cname=$1 chome=$2
+  cemail=
+  [ -n "$have_node" ] && cemail=$(node "$HERE/codex-usage.mjs" --email "$chome" 2>/dev/null)
+  printf 'X\t%s\t%s\n' "$cname" "$cemail"
+  if [ -n "$have_node" ]; then
+    cusage=$(node "$HERE/codex-usage.mjs" "$chome" 2>/dev/null) || cusage=
+    if [ -n "$cusage" ]; then
+      printf 'V\t%s\t%s\t%s\t%s\t%s\n' "$cname" \
+        "$(printf '%s\n' "$cusage" | cut -f1)" "$(printf '%s\n' "$cusage" | cut -f2)" \
+        "$(printf '%s\n' "$cusage" | cut -f3)" "$(printf '%s\n' "$cusage" | cut -f4)"
+      cplan=$(printf '%s\n' "$cusage" | cut -f5)
+      if [ -n "$cplan" ]; then
+        cfirst=$(printf '%s' "$cplan" | cut -c1 | tr '[:lower:]' '[:upper:]')
+        crest=$(printf '%s' "$cplan" | cut -c2-)
+        printf 'Q\t%s\tChatGPT %s%s\n' "$cname" "$cfirst" "$crest"
+      fi
+    fi
+  fi
+  porcelain_label "codex:$cname"
+}
+
+codex_lines() {
+  [ -d "$HOME/.codex" ] || [ -d "$HOME/.codex-accounts" ] || return 0
+  printf 'Y\t%s\n' "$(current_codex)"
+  have_node=
+  command -v node >/dev/null 2>&1 && have_node=1
+  codex_row default "$HOME/.codex"
+  for d in "$HOME"/.codex-accounts/*/; do
+    [ -d "$d" ] || continue
+    d=${d%/}
+    n=${d##*/}
+    [ "$n" = default ] && continue
+    valid_name "$n" || continue
+    codex_row "$n" "$d"
+  done
+}
+
+read_pid_env() {
+  p=$1
+  if [ -r "/proc/$p/environ" ]; then
+    tr '\0' '\n' < "/proc/$p/environ" 2>/dev/null
+  else
+    ${CCA_PS:-ps} -E -ww -p "$p" -o command= 2>/dev/null | tr ' ' '\n'
+  fi
+}
+
+cmd_porcelain() {
+  pid=${1:-}
+  case "$pid" in *[!0-9]*) pid= ;; esac
+  gdef=$(current_default)
+  cur=$gdef
+  envs=
+  if [ -n "$pid" ]; then
+    envs=$(read_pid_env "$pid")
+    d=$(printf '%s\n' "$envs" | grep '^CLAUDE_CONFIG_DIR=' | tail -n 1 | cut -d= -f2-)
+    d=${d%/}
+    if [ -n "$d" ]; then
+      cur=$(name_of_dir "$d")
+    else
+      cc=$(printf '%s\n' "$envs" | grep '^CLAUDE_CUENTA=' | tail -n 1 | cut -d= -f2-)
+      if [ -n "$cc" ] && account_exists "$cc"; then
+        cur=$cc
+      else
+        cur=$(name_of_dir "$HOME/.claude")
+      fi
+    fi
+  fi
+  models_out=
+  if command -v node >/dev/null 2>&1; then
+    models_out=$(printf '%s\n' "$envs" | node "$HERE/models.mjs" porcelain "$TOWER" "$HERE" 2>/dev/null)
+    m=$(printf '%s\n' "$models_out" | awk -F '\t' '$1 == "C" { print $2; exit }')
+    [ -n "$m" ] && cur=$m
+  fi
+  printf 'C\t%s\n' "$cur"
+  printf 'D\t%s\n' "$gdef"
+  api_refresh
+  accts=$(all_accounts)
+  OLDIFS=$IFS
+  IFS='
+'
+  for row in $accts; do
+    n=$(printf '%s' "$row" | cut -f1)
+    jf=$(printf '%s' "$row" | cut -f3)
+    printf 'A\t%s\t%s\n' "$n" "$(email "$jf")"
+    porcelain_label "$n"
+    plan_line "$n" "$jf"
+    usage_line "$n"
+  done
+  IFS=$OLDIFS
+  if [ -n "$models_out" ]; then
+    printf '%s\n' "$models_out" | while IFS= read -r line; do
+      case "$line" in
+        ''|C*) continue ;;
+        *) printf '%s\n' "$line" ;;
+      esac
+    done
+    for id in $(printf '%s\n' "$models_out" | awk -F '\t' '$1 == "M" { print $2 }'); do
+      porcelain_label "$id"
+    done
+  fi
+  codex_lines
+  if [ -n "$pid" ]; then
+    sf=
+    cur_dir=$(dir_of "$cur")
+    if [ -n "$cur_dir" ] && [ -f "$cur_dir/sessions/$pid.json" ]; then
+      sf="$cur_dir/sessions/$pid.json"
+    elif [ -f "$HOME/.claude/sessions/$pid.json" ]; then
+      sf="$HOME/.claude/sessions/$pid.json"
+    else
+      OLDIFS=$IFS
+      IFS='
+'
+      for row in $accts; do
+        ad=$(printf '%s' "$row" | cut -f2)
+        if [ -f "$ad/sessions/$pid.json" ]; then
+          sf="$ad/sessions/$pid.json"
+          break
+        fi
+      done
+      IFS=$OLDIFS
+    fi
+    if [ -n "$sf" ] && [ -f "$sf" ]; then
+      sid=$(head -c 65536 "$sf" 2>/dev/null | grep -oE '"sessionId" *: *"[0-9a-fA-F-]{36}"' | grep -oE '[0-9a-fA-F-]{36}' | head -n 1)
+      cwd=$(head -c 65536 "$sf" 2>/dev/null | grep -oE '"cwd" *: *"[^"]*"' | head -n 1 | sed 's/.*: *"//; s/"$//')
+      [ -n "$sid" ] && [ -n "$cwd" ] && printf 'S\t%s\t%s\n' "$sid" "$cwd"
+    fi
+  fi
+}
+
+make_account() {
+  name=$1
+  [ "$name" = default ] && { printf 'default is the ~/.claude account.\n' >&2; return 2; }
+  reserved_name "$name" && { printf '%s is a cca command.\n' "$name" >&2; return 2; }
+  folder_reserved "$name" && { printf '%s is a cca command.\n' "$name" >&2; return 2; }
+  valid_name "$name" || { printf 'Use letters, digits, - or _.\n' >&2; return 2; }
+  model_exists "$name" && { printf '%s is a model.\n' "$name" >&2; return 2; }
+  if use_mapa; then
+    account_exists "$name" && { printf '%s already exists.\n' "$name" >&2; return 3; }
+    dir="$HOME/.claude-$name"
+    [ -e "$dir" ] && { printf '%s already exists.\n' "$dir" >&2; return 3; }
+    mkdir -p "$dir" && chmod 700 "$dir" || { printf 'Could not create %s.\n' "$dir" >&2; return 4; }
+    printf '%s=~/.claude-%s\n' "$name" "$name" >> "$MAPA_FILE" || { rm -rf "$dir"; printf 'Could not update %s.\n' "$MAPA_FILE" >&2; return 4; }
+    if [ -x "$HOME/.local/bin/claude-cuenta" ]; then
+      "$HOME/.local/bin/claude-cuenta" sync-mcp >/dev/null 2>&1 || true
+    fi
+    return 0
+  fi
+  dir="$HOME/.claude-accounts/$name"
+  [ -e "$dir" ] && { printf '%s already exists.\n' "$name" >&2; return 3; }
+  mkdir -p "$dir" || { printf 'Could not create %s.\n' "$dir" >&2; return 4; }
+  for x in projects file-history todos plans tasks teams paste-cache session-env sessions; do
+    mkdir -p "$HOME/.claude/$x" || { rm -rf "$dir"; printf 'Could not create ~/.claude/%s.\n' "$x" >&2; return 4; }
+  done
+  [ -e "$HOME/.claude/history.jsonl" ] || : > "$HOME/.claude/history.jsonl" || { rm -rf "$dir"; printf 'Could not create ~/.claude/history.jsonl.\n' >&2; return 4; }
+  for src in "$HOME"/.claude/* "$HOME"/.claude/.[!.]*; do
+    [ -e "$src" ] || continue
+    x=${src##*/}
+    case "$x" in
+      .credentials.json|.claude.json|shell-snapshots|statsig|ide|debug|backups|telemetry|cache|transcripts|jobs|logs|daemon*|.session-stats.json|.last-*|*.lock) continue ;;
+    esac
+    ln -s "$src" "$dir/$x" || { rm -rf "$dir"; printf 'Could not link %s.\n' "$x" >&2; return 5; }
+  done
+  return 0
+}
+
+make_codex_account() {
+  name=$1
+  [ "$name" = default ] && { printf 'default is the ~/.codex account.\n' >&2; return 2; }
+  reserved_name "$name" && { printf '%s is a cca command.\n' "$name" >&2; return 2; }
+  valid_name "$name" || { printf 'Use letters, digits, - or _.\n' >&2; return 2; }
+  folder_reserved "$name" && { printf '%s is a cca command.\n' "$name" >&2; return 2; }
+  dir="$HOME/.codex-accounts/$name"
+  [ -e "$dir" ] && { printf '%s already exists.\n' "$name" >&2; return 3; }
+  mkdir -p "$dir" || { printf 'Could not create %s.\n' "$dir" >&2; return 4; }
+  for x in sessions archived_sessions; do
+    mkdir -p "$HOME/.codex/$x" || { rm -rf "$dir"; printf 'Could not create ~/.codex/%s.\n' "$x" >&2; return 4; }
+  done
+  [ -e "$HOME/.codex/history.jsonl" ] || : > "$HOME/.codex/history.jsonl" || { rm -rf "$dir"; printf 'Could not create ~/.codex/history.jsonl.\n' >&2; return 4; }
+  for src in "$HOME"/.codex/* "$HOME"/.codex/.[!.]*; do
+    [ -e "$src" ] || continue
+    x=${src##*/}
+    case "$x" in
+      auth.json|.codex-global-state.json*|*.sqlite|*.sqlite-*|.sqlite-maintenance.lock|*.lock|.tmp|ipc|log|logs|cache|computer-use|browser|.hook-trust|installation_id) continue ;;
+    esac
+    ln -s "$src" "$dir/$x" || { rm -rf "$dir"; printf 'Could not link %s.\n' "$x" >&2; return 5; }
+  done
+  return 0
+}
+
+cmd_add() {
+  name=${1:-}
+  make_account "$name" || exit $?
+  dir=$(dir_of "$name")
+  printf 'Created %s.\n' "${dir:-$HOME/.claude-accounts/$name}"
+  printf 'Log in with: cca %s\n' "$name"
+}
+
+cmd_codex_add() {
+  name=${1:-}
+  make_codex_account "$name" || exit $?
+  printf 'Created ~/.codex-accounts/%s.\n' "$name"
+  printf 'Log in with: CODEX_HOME=~/.codex-accounts/%s codex login\n' "$name"
+}
+
+cmd_porcelain_add_codex() {
+  name=${1:-}
+  make_codex_account "$name" || exit $?
+  printf '%s\n' "$HOME/.codex-accounts/$name"
+}
+
+cmd_porcelain_add() {
+  name=${1:-}
+  make_account "$name" || exit $?
+  dir=$(dir_of "$name")
+  printf '%s\n' "${dir:-$HOME/.claude-accounts/$name}"
+}
+
+cmd_porcelain_add_model() {
+  label=${1-}
+  command=${2-}
+  command -v node >/dev/null 2>&1 || die "node is required to add a model"
+  node "$HERE/models.mjs" add "$TOWER" "$label" "$command"
+}
+
+cmd_share() {
+  if use_mapa && [ -x "$HOME/.local/bin/claude-cuenta" ]; then
+    exec "$HOME/.local/bin/claude-cuenta" sync-mcp
+  fi
+  dry=
+  name=
+  for a in "$@"; do
+    case "$a" in
+      --dry-run) dry=1 ;;
+      *) if [ -z "$name" ]; then name=$a; else die "usage: cca share [--dry-run] <name>"; fi ;;
+    esac
+  done
+  [ "$name" = default ] && die "default is ~/.claude itself."
+  reserved_name "$name" && die "$name is a cca command."
+  folder_reserved "$name" && die "$name is a cca command."
+  valid_name "$name" || die "Use letters, digits, - or _."
+  dir="$HOME/.claude-accounts/$name"
+  [ -d "$dir" ] || die "No account $name."
+  epoch=$(date +%s)
+  for x in $SHARED; do
+    dst="$dir/$x"
+    src="$HOME/.claude/$x"
+    if [ -L "$dst" ]; then
+      target=$(readlink "$dst" 2>/dev/null)
+      if [ "$target" = "$src" ] || [ "$dst" -ef "$src" ]; then
+        printf '%-12s already shared\n' "$x"
+      else
+        die "$x links elsewhere: $target"
+      fi
+      continue
+    fi
+    if [ -e "$dst" ]; then
+      if [ -d "$dst" ]; then verb=merge; else verb=append; fi
+      printf '%-12s %s into ~/.claude/%s, move the copy to %s.pre-share-%s, link it\n' "$x" "$verb" "$x" "$x" "$epoch"
+      if [ -z "$dry" ]; then
+        [ -e "$dst.pre-share-$epoch" ] && die "$x.pre-share-$epoch already exists"
+        if [ -d "$dst" ]; then
+          mkdir -p "$src" || die "Could not create ~/.claude/$x"
+          msg=$( (cd "$dst" && cp -Rn . "$src/") 2>&1 >/dev/null )
+          [ -z "$msg" ] || die "Could not merge $x: $msg"
+        else
+          [ -e "$src" ] || : > "$src" || die "Could not create ~/.claude/$x"
+          cat "$dst" >> "$src" || die "Could not append $x"
+        fi
+        mv "$dst" "$dst.pre-share-$epoch" || die "Could not move $x aside"
+        ln -s "$src" "$dst" || die "Could not link $x"
+      fi
+    else
+      printf '%-12s link (nothing to merge)\n' "$x"
+      if [ -z "$dry" ]; then
+        if [ -d "$src" ]; then :
+        elif [ "$x" = history.jsonl ]; then
+          [ -e "$src" ] || : > "$src" || die "Could not create ~/.claude/$x"
+        else
+          mkdir -p "$src" || die "Could not create ~/.claude/$x"
+        fi
+        ln -s "$src" "$dst" || die "Could not link $x"
+      fi
+    fi
+  done
+  [ -n "$dry" ] && printf 'dry run: nothing changed\n'
+  return 0
+}
+
+cmd_run() {
+  name=$1
+  shift
+  reserved_name "$name" && die "$name is a cca command."
+  folder_reserved "$name" && die "$name is a cca command."
+  valid_name "$name" || die "Use letters, digits, - or _."
+  dir=$(dir_of "$name")
+  [ -n "$dir" ] || die "No account $name. Create it with: cca add $name"
+  [ -d "$dir" ] || die "Account folder $dir does not exist. Run: claude-cuenta login $name"
+  if [ "$dir" = "$HOME/.claude" ]; then
+    unset CLAUDE_CONFIG_DIR
+  else
+    CLAUDE_CONFIG_DIR="$dir"
+    export CLAUDE_CONFIG_DIR
+  fi
+  CLAUDE_CUENTA=$name
+  CCA_ACCOUNT=$name
+  export CLAUDE_CUENTA CCA_ACCOUNT
+  if [ -x "$HOME/.local/bin/claude" ]; then
+    exec "$HOME/.local/bin/claude" "$@"
+  fi
+  command -v claude >/dev/null 2>&1 || die "claude is not on PATH."
+  exec claude "$@"
+}
+
+cmd_current() {
+  current_default
+}
+
+cmd_use() {
+  name=${1:-}
+  if [ -z "$name" ]; then
+    die_as 2 "usage: cca use <name>"
+  fi
+  if use_mapa; then
+    valid_name "$name" || die_as 2 "Use letters, digits, - or _."
+    account_exists "$name" || model_exists "$name" || die_as 3 "No account or agent $name."
+    mkdir -p "$CC_CFG_DIR" || die_as 1 "Could not create $CC_CFG_DIR."
+    tmp="$CC_CFG_DIR/.activa.$$"
+    printf '%s\n' "$name" > "$tmp" || { rm -f "$tmp"; die_as 1 "Could not write $ACTIVA_FILE."; }
+    mv "$tmp" "$ACTIVA_FILE" || { rm -f "$tmp"; die_as 1 "Could not write $ACTIVA_FILE."; }
+    mkdir -p "$TOWER" 2>/dev/null && printf '%s\n' "$name" > "$CURRENT" 2>/dev/null || true
+    printf '%s\n' "$name"
+    return 0
+  fi
+  if [ "$name" != default ]; then
+    if valid_name "$name" && [ -d "$HOME/.claude-accounts/$name" ]; then :
+    elif model_exists "$name"; then :
+    elif valid_name "$name"; then die_as 3 "No account or agent $name."
+    else die_as 2 "Use letters, digits, - or _."
+    fi
+  fi
+  mkdir -p "$TOWER" || die_as 1 "Could not create $TOWER."
+  tmp="$TOWER/.current.$$"
+  printf '%s\n' "$name" > "$tmp" || { rm -f "$tmp"; die_as 1 "Could not write $CURRENT."; }
+  mv "$tmp" "$CURRENT" || { rm -f "$tmp"; die_as 1 "Could not write $CURRENT."; }
+  printf '%s\n' "$name"
+}
+
+cmd_codex_use() {
+  name=${1:-}
+  if [ -z "$name" ]; then
+    die_as 2 "usage: cca codex use <name>"
+  fi
+  if [ "$name" != default ]; then
+    if valid_name "$name" && [ -d "$HOME/.codex-accounts/$name" ]; then :
+    elif ! valid_name "$name"; then die_as 2 "Use letters, digits, - or _."
+    else die_as 3 "No Codex account $name."
+    fi
+  fi
+  mkdir -p "$TOWER" || die_as 1 "Could not create $TOWER."
+  tmp="$TOWER/.codex-current.$$"
+  printf '%s\n' "$name" > "$tmp" || { rm -f "$tmp"; die_as 1 "Could not write $CODEX_CURRENT."; }
+  mv "$tmp" "$CODEX_CURRENT" || { rm -f "$tmp"; die_as 1 "Could not write $CODEX_CURRENT."; }
+  printf '%s\n' "$name"
+}
+
+cmd_codex() {
+  case "${1:-}" in
+    use) shift; cmd_codex_use "${1:-}" ;;
+    add) shift; cmd_codex_add "${1:-}" ;;
+    *) die "usage: cca codex use <name> | cca codex add <name>" ;;
+  esac
+}
+
+cmd_porcelain_rename() {
+  name=${1:-}
+  label=$(printf '%s' "${2-}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
+  case "$name" in
+    codex:*)
+      cname=${name#codex:}
+      if [ "$cname" = default ]; then :
+      elif valid_name "$cname" && [ -d "$HOME/.codex-accounts/$cname" ]; then :
+      else die_as 3 "No Codex account $cname."
+      fi
+      ;;
+    *)
+      if account_exists "$name"; then :
+      elif model_exists "$name"; then :
+      else die_as 3 "No account $name."
+      fi
+      ;;
+  esac
+  if [ -n "$label" ]; then
+    valid_label "$label" || die_as 2 "A label is 1 to 24 characters, with no tabs or newlines."
+  fi
+  mkdir -p "$TOWER" || die_as 1 "Could not create $TOWER."
+  tmp="$TOWER/.labels.$$"
+  {
+    if [ -r "$LABELS" ]; then
+      awk -F '\t' -v n="$name" '$1 != n' "$LABELS"
+    fi
+    if [ -n "$label" ]; then
+      printf '%s\t%s\n' "$name" "$label"
+    fi
+  } > "$tmp" || { rm -f "$tmp"; die_as 1 "Could not write $LABELS."; }
+  mv "$tmp" "$LABELS" || { rm -f "$tmp"; die_as 1 "Could not write $LABELS."; }
+  printf '%s\n' "${label:-$name}"
+}
+
+cmd_shell_init() {
+  cat <<'EOF'
+# cca shell-init (when using ~/.local/bin/claude wrapper + claude-cuenta, this hook is optional)
+claude() {
+  local _cca_cur=
+  if [ -z "${CLAUDE_CONFIG_DIR:-}" ] && [ -z "${CCA_ACCOUNT:-}" ] && [ -z "${CLAUDE_CUENTA:-}" ]; then
+    if [ -r "${XDG_STATE_HOME:-$HOME/.local/state}/herdr-tower/current" ]; then
+      read -r _cca_cur < "${XDG_STATE_HOME:-$HOME/.local/state}/herdr-tower/current" || [ -n "$_cca_cur" ] || _cca_cur=
+    fi
+    case "$_cca_cur" in
+      ''|*[!A-Za-z0-9_-]*|default|ls|add|share|use|current|shell-init|refresh|help) _cca_cur= ;;
+    esac
+    if [ -n "$_cca_cur" ] && [ -d "$HOME/.claude-accounts/$_cca_cur" ]; then
+      CLAUDE_CONFIG_DIR="$HOME/.claude-accounts/$_cca_cur" command claude "$@"
+      return
+    fi
+  fi
+  command claude "$@"
+}
+EOF
+}
+
+cmd_help() {
+  cat <<'EOF'
+cca — Claude Code accounts (integrated with claude-cuenta when present)
+
+  cca, cca ls          list accounts with their 5h/7d usage and most 5h headroom
+  cca ls --json        the same list as one line of JSON
+  cca refresh          synchronously refresh 5h/7d usage from Anthropic OAuth endpoint
+  cca <name> [args…]   run claude under <name> (e.g. cca personal -c)
+  cca use <name>       make <name> the default for every new session
+  cca current          print that default
+  cca add <name>       create a new account profile and share config/history
+  cca share <name>     link shared history/MCPs into an account
+  cca help             this text
+EOF
+}
+
+case "${1:-}" in
+  '') cmd_ls ;;
+  ls) shift; cmd_ls "$@" ;;
+  refresh) cmd_refresh ;;
+  help|-h|--help) cmd_help ;;
+  add) shift; cmd_add "${1:-}" ;;
+  share) shift; cmd_share "$@" ;;
+  use) shift; cmd_use "${1:-}" ;;
+  codex) shift; cmd_codex "$@" ;;
+  current) cmd_current ;;
+  shell-init) cmd_shell_init ;;
+  --porcelain) shift; cmd_porcelain "${1:-}" ;;
+  --porcelain-add) shift; cmd_porcelain_add "${1:-}" ;;
+  --porcelain-add-codex) shift; cmd_porcelain_add_codex "${1:-}" ;;
+  --porcelain-add-model) shift; cmd_porcelain_add_model "${1-}" "${2-}" ;;
+  --porcelain-rename) shift; cmd_porcelain_rename "${1:-}" "${2-}" ;;
+  --*) die "unknown option $1" ;;
+  *) cmd_run "$@" ;;
+esac

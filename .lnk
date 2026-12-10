@@ -14,6 +14,7 @@
 .config/ghostty/config
 .config/herdr-app/keys.json
 .config/herdr-app/layouts/dux.json
+.config/herdr-app/mods/claude-accounts
 .config/herdr-app/mods/dux-pane
 .config/herdr-app/mods/dux-status
 .config/herdr-app/mods/dux-tabs
@@ -88,6 +89,7 @@
 .config/yay
 .config/zed/settings.json
 .face
+.local/bin/cca
 .local/bin/claude
 .local/bin/claude-cuenta
 .local/bin/fastfetch-format
