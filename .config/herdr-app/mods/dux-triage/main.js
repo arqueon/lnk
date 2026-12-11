@@ -11,7 +11,7 @@ import {
   theme,
   shared,
   setShared,
-  nextCommand,
+  checking,
 } from "herdr";
 
 export default class DuxTriage extends View {
@@ -20,8 +20,12 @@ export default class DuxTriage extends View {
     this.screen = "";
     this.reposOut = "";
     this.sending = false;
+    this.refreshing = false;
     this.statusMsg = "";
     this.lastAddr = null;
+    this.selectedAddr = null;
+    this.lastFocused = focused()?.terminal ?? null;
+    this.lastSharedTarget = shared("dux.triage.target") ?? null;
 
     this.input = InputState.new({
       value: "",
@@ -42,74 +46,103 @@ export default class DuxTriage extends View {
       cx.notify();
     });
 
+    if (checking()) return;
     this.refreshScreen(cx);
     cx.timer.every(3000, (cx) => this.refreshScreen(cx));
-
-    cx.spawn(async (cx) => {
-      for (;;) {
-        try {
-          const cmd = await nextCommand();
-          if (cmd === "toggle") {
-            run("layout.select", { stack: "panel-body", child: "dux-triage" });
-            run("layout.toggle", { id: "panel" });
-          } else if (cmd === "next-blocked") {
-            const b = agents().filter((a) => a.status === "blocked");
-            if (b.length > 0) {
-              setShared("dux.triage.target", b[0].address);
-              run("agent.focus", { terminal: b[0].address });
-              run("layout.select", { stack: "panel-body", child: "dux-triage" });
-              run("layout.show", { id: "panel" });
-            }
-          }
-          this.refreshScreen(cx);
-        } catch (_e) {
-          break;
-        }
-      }
-    });
   }
 
   targetAgent() {
     const list = agents();
-    const sharedTarget = shared("dux.triage.target");
-    if (sharedTarget) {
+    if (list.length === 0) return null;
+
+    const sharedTarget = shared("dux.triage.target") ?? null;
+    if (sharedTarget && sharedTarget !== this.lastSharedTarget) {
+      this.lastSharedTarget = sharedTarget;
       const found = list.find((a) => a.address === sharedTarget);
+      if (found) {
+        this.selectedAddr = found.address;
+        return found;
+      }
+    }
+
+    const foc = focused()?.terminal ?? null;
+    if (foc && foc !== this.lastFocused) {
+      this.lastFocused = foc;
+      const found = list.find((a) => a.address === foc);
+      if (found) {
+        this.selectedAddr = found.address;
+        return found;
+      }
+    }
+
+    if (this.selectedAddr) {
+      const found = list.find((a) => a.address === this.selectedAddr);
       if (found) return found;
     }
-    const f = focused();
-    if (f?.terminal) {
-      const found = list.find((a) => a.address === f.terminal);
-      if (found) return found;
-    }
+
     const blocked = list.find((a) => a.status === "blocked");
-    if (blocked) return blocked;
-    return list[0] || null;
+    if (blocked) {
+      this.selectedAddr = blocked.address;
+      return blocked;
+    }
+    if (foc) {
+      const found = list.find((a) => a.address === foc);
+      if (found) {
+        this.selectedAddr = found.address;
+        return found;
+      }
+    }
+    this.selectedAddr = list[0].address;
+    return list[0];
   }
 
-  refreshScreen(cx) {
-    const a = this.targetAgent();
+  refreshScreen(cx, forceAddr = null) {
+    if (checking()) return;
+    const a = forceAddr
+      ? agents().find((x) => x.address === forceAddr) || this.targetAgent()
+      : this.targetAgent();
     if (!a) {
       if (this.screen !== "") {
         this.screen = "";
+        this.lastAddr = null;
         cx.notify();
       }
       return;
     }
     const addr = a.address;
+    if (this.refreshing && this.lastAddr === addr) return;
+    this.refreshing = true;
+    const switched = this.lastAddr !== addr;
+    if (switched) {
+      this.lastAddr = addr;
+      this.screen = "Leyendo pantalla…";
+      cx.notify();
+    }
     cx.spawn(async (cx) => {
       try {
         const res = await hc(["read", addr]);
+        if (this.lastAddr !== addr) return;
         if (res.code === 0) {
           const lines = (res.stdout || "").split("\n");
           const tail = lines.slice(-36).join("\n").trim();
-          if (tail !== this.screen || this.lastAddr !== addr) {
+          if (tail !== this.screen) {
             this.screen = tail;
-            this.lastAddr = addr;
+            cx.notify();
+          }
+        } else {
+          const msg = `(Sin lectura: ${(res.stderr || `exit ${res.code}`).trim()})`;
+          if (msg !== this.screen) {
+            this.screen = msg;
             cx.notify();
           }
         }
       } catch (_e) {
-        // Ignore transient read error
+        if (this.lastAddr === addr && switched) {
+          this.screen = "(No se pudo leer el terminal)";
+          cx.notify();
+        }
+      } finally {
+        this.refreshing = false;
       }
     });
   }
@@ -182,6 +215,9 @@ export default class DuxTriage extends View {
     const others = list.filter((a) => a.status !== "blocked");
     const ordered = [...blocked, ...others];
     const current = this.targetAgent();
+    if (current && current.address !== this.lastAddr) {
+      this.refreshScreen(cx, current.address);
+    }
     const space = spaces().find((s) => s.active);
 
     const statusBadge = (st) => {
@@ -224,13 +260,15 @@ export default class DuxTriage extends View {
         .gap(7)
         .items_center()
         .rounded(6)
-        .bg(selected ? t.selected : a.status === "blocked" ? t.blocked + "14" : t.surface)
+        .bg(selected ? t.hover : a.status === "blocked" ? t.blocked + "14" : t.surface)
         .border(1)
         .border_color(selected ? t.accent : a.status === "blocked" ? t.blocked + "55" : t.border)
         .hover((s) => s.bg(t.hover))
         .on_click(() => {
+          this.selectedAddr = a.address;
+          this.lastSharedTarget = a.address;
           setShared("dux.triage.target", a.address);
-          this.refreshScreen(cx);
+          this.refreshScreen(cx, a.address);
         })
         .when(Boolean(pic), (el) =>
           el.child(

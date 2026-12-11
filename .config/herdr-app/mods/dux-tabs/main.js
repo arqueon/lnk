@@ -164,7 +164,10 @@ export default class DuxTabs extends View {
         : 10;
     const panel = find(root, "panel");
     const body = find(root, "panel-body");
-    const enabled = shared("workspace.panels") ?? ["files", "changes", "dux-triage"];
+    const rawEnabled = shared("workspace.panels") ?? ["files", "changes", "dux-triage"];
+    const enabled = rawEnabled.includes("dux-triage")
+      ? rawEnabled
+      : [...rawEnabled, "dux-triage"];
     this.syncPanel(space, panel, body, enabled);
 
     const panelButton = (id, label, icon, badgeCount) => {
