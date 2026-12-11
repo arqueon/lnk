@@ -395,8 +395,9 @@ window-rule {
 // @id=wr_1793749240043508705 @name=herdr-app
 window-rule {
     match app-id="^herdr-app$"
+    open-maximized true
+    open-focused true
     open-on-workspace "agents"
-    default-column-width { proportion 0.9; }
 }
 
 // @id=wr_1794669430760053186 @name=org.arqueon.duxmail
