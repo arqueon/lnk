@@ -8,10 +8,13 @@ output "Sceptre Tech Inc Sceptre O34 Unknown" {
     mode "3440x1440@165.001"
     scale 1.22
     position x=1920 y=0
+    variable-refresh-rate on-demand=true
+    focus-at-startup
 }
 
 output "Sceptre Tech Inc Sceptre F27 0x00000001" {
     mode "1920x1080@60.000"
     scale 1.0
     position x=0 y=0
+    variable-refresh-rate on-demand=true
 }
