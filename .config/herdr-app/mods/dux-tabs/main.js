@@ -165,12 +165,33 @@ export default class DuxTabs extends View {
     const panel = find(root, "panel");
     const body = find(root, "panel-body");
     const rawEnabled = shared("workspace.panels") ?? ["files", "changes", "dux-triage"];
-    const enabled = rawEnabled.includes("dux-triage")
+    const withTriage = rawEnabled.includes("dux-triage")
       ? rawEnabled
       : [...rawEnabled, "dux-triage"];
+    const enabled = withTriage.includes("hermes-kanban")
+      ? withTriage
+      : [...withTriage, "hermes-kanban"];
     this.syncPanel(space, panel, body, enabled);
 
-    const panelButton = (id, label, icon, badgeCount) => {
+    // Hermes Kanban (mod hermes-kanban): what waits for a person (Blocked + Review) on the board each Hermes shows,
+    // and a red dot for news not seen yet (shared by that mod's watcher, the chip in the status bar).
+    const hkBoards = Object.values(shared("hermes-kanban.boards") ?? {});
+    const hkWaiting = hkBoards.reduce((n, snap) => {
+      const b = snap?.boards?.find((x) => x.slug === snap.boardSlug);
+      return n + (b ? (b.blocked ?? 0) + (b.review ?? 0) : 0);
+    }, 0);
+    const hkUnseen = Object.values(shared("hermes-kanban.unseen") ?? {});
+    const hkNews = hkUnseen.some((u) => u?.needs > 0) ? t.blocked : hkUnseen.some((u) => u?.done > 0) ? t.done : false;
+    // The tooltip names each board that waits: "Estudio Forja 3 · Microcredenciales 16".
+    const hkTip = (() => {
+      const parts = hkBoards.flatMap((snap) => (snap?.boards ?? []).map((b) => [String(b.name || b.slug).replace(/\s*\(.*$/, ""), (b.blocked ?? 0) + (b.review ?? 0)]))
+        .filter(([, n]) => n > 0).map(([name, n]) => `${name} ${n}`);
+      return `Hermes Kanban (Alt+K)${parts.length ? ` · te esperan: ${parts.join(" · ")}` : ""}`;
+    })();
+
+    // The active button: the raised surface with an accent border, as the active tab (matugen's `selected` is a light
+    // container meant for dark text). `dot`: a color for a dot over the icon, or false.
+    const panelButton = (id, label, icon, badgeCount, dot = false, tip = null) => {
       const on = panel && !panel.hidden && body?.active === id;
       return h_flex()
         .id(`panel-${id}`)
@@ -181,9 +202,12 @@ export default class DuxTabs extends View {
         .items_center()
         .rounded(6)
         .text_size(12)
-        .bg(on ? t.selected : t.chrome)
+        .bg(on ? t.raised : t.chrome)
+        .border_1()
+        .border_color(on ? t.accent : "#00000000")
         .text_color(on ? t.foreground : t.muted)
         .hover((s) => s.bg(t.hover))
+        .when(Boolean(tip), (el) => el.tooltip(tip))
         .on_mouse_down("left", stop)
         .on_click(() => {
           if (on) run("layout.hide", { id: "panel" });
@@ -192,7 +216,18 @@ export default class DuxTabs extends View {
             run("layout.show", { id: "panel" });
           }
         })
-        .when(Boolean(icon), (el) => el.child(svg(icon).size(14)))
+        .when(Boolean(icon), (el) =>
+          el.child(
+            div()
+              .relative()
+              .size(14)
+              .flex_none()
+              .child(svg(icon).size(14))
+              .when(dot, (d) =>
+                d.child(div().absolute().top(-3).right(-3).size(7).rounded(4).bg(dot === true ? t.blocked : dot))
+              )
+          )
+        )
         .child(label)
         .when(Boolean(badgeCount && badgeCount > 0), (el) =>
           el.child(
@@ -202,7 +237,7 @@ export default class DuxTabs extends View {
               .flex()
               .items_center()
               .rounded(4)
-              .bg(t.blocked + "33")
+              .bg(t.blocked + "26")
               .text_size(10.5)
               .font_semibold()
               .text_color(t.blocked)
@@ -251,6 +286,11 @@ export default class DuxTabs extends View {
       )
       .when(enabled.includes("dux-triage"), (el) =>
         el.child(panelButton("dux-triage", "Triage", null, needs))
+      )
+      .when(enabled.includes("hermes-kanban"), (el) =>
+        el.child(
+          panelButton("hermes-kanban", "Hermes", "mods/hermes-kanban/icons/kanban.svg", hkWaiting, hkNews, hkTip)
+        )
       )
       .when(w?.buttons, (el) =>
         el

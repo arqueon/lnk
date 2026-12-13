@@ -187,6 +187,13 @@
                       "content": {
                         "mod": "dux-triage"
                       }
+                    },
+                    {
+                      "id": "hermes-kanban",
+                      "type": "block",
+                      "content": {
+                        "mod": "hermes-kanban"
+                      }
                     }
                   ]
                 }
@@ -195,14 +202,35 @@
           ]
         },
         {
-          "id": "status",
-          "type": "block",
+          "id": "status-row",
+          "type": "row",
           "size": {
             "px": 28
           },
-          "content": {
-            "mod": "dux-status"
-          }
+          "resizable": false,
+          "children": [
+            {
+              "id": "status",
+              "type": "block",
+              "content": {
+                "mod": "dux-status"
+              }
+            },
+            {
+              "id": "hermes-chip",
+              "type": "block",
+              "size": {
+                "px": 190
+              },
+              "content": {
+                "mod": "hermes-kanban",
+                "props": {
+                  "button": true,
+                  "chip": true
+                }
+              }
+            }
+          ]
         }
       ]
     }

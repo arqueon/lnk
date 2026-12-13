@@ -45,6 +45,7 @@
     "alt-z": "pane.zoom",
 
     "alt-d": "dux-status.triage-toggle",
+    "alt-k": "hermes-kanban.toggle",
     "alt-shift-d": "dux-status.triage-next-blocked",
     "alt-shift-g": "mod.open:lazygit-flotante",
     "alt-/": "app.help",
