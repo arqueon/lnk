@@ -91,3 +91,15 @@ No aplica a preguntas breves ni aclaraciones que caben en el chat.
 - La ficha de UI del proyecto (`<proyecto>/diseno/[<identidad>/]`: `patterns.md`, `sharp_edges.md`, `validations.md`, `nivel-*.jpg`) manda sobre `tastemaker`. El piso de accesibilidad se cita desde la regla, no se copia.
 - Cada criterio de ficha o de encargo nombra su origen en el proyecto y se comprueba con sí o no sobre una captura, midiendo el resultado y no el medio. Lo que comparten todas las piezas (piezas fijas) se fija en la ficha antes de encargar.
 - Aviso del 18-nov-2026 con lo que cambió en FD, LIA y FI: `~/.config/lnk/.revision/aviso-sesiones-criterios-ui-2026-11-18.md`.
+
+<!-- sinope-browsers:start -->
+## Navegadores compartidos en `sinope` (CDP, desde 2026-12-13)
+
+Todos los agentes comparten **4 navegadores Chrome persistentes** corriendo en el Bot Desktop XFCE de `sinope`, expuestos en `127.0.0.1` en `sinope` (y en casa/oficina vía `sinope-browsers-tunnel.service`, o desde portátil con `ssh -N -L 127.0.0.1:<p>:127.0.0.1:<p> hermes@sinope`):
+- `http://127.0.0.1:9222` → `academicos` (`ruben.gsanchez@academicos.udg.mx`, Classroom / docencia, default de Hermes)
+- `http://127.0.0.1:9226` → `udg` (`ruben.garcia.sanchez@udg.mx`, UDGPlus / Moodle / Claude `udg1`)
+- `http://127.0.0.1:9227` → `arqueonautis` (`arqueonautis@gmail.com`, personal / homelab / Claude `personal`)
+- `http://127.0.0.1:9228` → `enlace` (`enlace.udgplus@udg.mx`, Coordinación de Enlace / Claude `udg2`)
+
+Conéctate vía CDP (`Playwright.connect_over_cdp`, `chrome-devtools --browserUrl http://127.0.0.1:<puerto>`, o HTTP/WS CDP). Abre pestaña temporal y ciérrala en `finally`; nunca cierres las ventanas base. Si un sitio pide login, 2FA o CAPTCHA, nunca pidas contraseñas por chat: avisa a Rubén con el enlace `https://sinope.tailf70cf8.ts.net:9119` (**Screen → Take Over**, o Hermes Desktop) indicando cuál de los 4 navegadores requiere sesión. Detalle completo: `~/.config/lnk/casa.lnk/.agents/rules/navegador-agentes.md`.
+<!-- sinope-browsers:end -->

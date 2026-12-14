@@ -1,6 +1,23 @@
 # Navegador para agentes
 
-> Movido literalmente desde ~/AGENTS.md el 2026-11-10.
+> Movido literalmente desde ~/AGENTS.md el 2026-11-10. Actualizado 2026-12-13 con los 4 navegadores compartidos en `sinope`.
+
+## Navegadores persistentes compartidos en `sinope` (CDP, desde 2026-12-13)
+
+Todos los agentes (Hermes, Claude Code, Codex, Gemini/AGY, OpenCode, Playwright y `chrome-devtools`) comparten **4 navegadores Chrome persistentes e independientes** corriendo en el Bot Desktop XFCE de `sinope` (`DISPLAY=:20`, autoarranque con `hermes-bot-desktop.service` y `hermes-browser@.service`, `bot_desktop.idle_stop_minutes=0`, aislados con `nftables` solo para uid `0/1000/1001`).
+
+En `sinope` escuchan directo en `127.0.0.1`; en **casa** y **oficina** llegan a los mismos puertos locales vía `sinope-browsers-tunnel.service` (`ssh -L`):
+
+| Puerto (`127.0.0.1`) | Perfil (`hermes-browser@<slug>`) | Cuenta | Uso principal |
+|---|---|---|---|
+| `9222` | `academicos` (`Profile 5`) | `ruben.gsanchez@academicos.udg.mx` | Classroom institucional / docencia (default de Hermes) |
+| `9226` | `udg` (`Profile 4`) | `ruben.garcia.sanchez@udg.mx` | UDGPlus / Moodle / Claude (`udg1`) |
+| `9227` | `arqueonautis` (`Profile 3`) | `arqueonautis@gmail.com` | Personal / homelab / Claude (`personal`) |
+| `9228` | `enlace` (`Default`) | `enlace.udgplus@udg.mx` | Coordinación de Enlace / Claude (`udg2`) |
+
+- **Cómo conectar:** Playwright (`connect_over_cdp("http://127.0.0.1:<puerto>")`), `chrome-devtools` / `chrome-devtools-mcp --browserUrl http://127.0.0.1:<puerto>`, o HTTP/WebSocket CDP directo (`GET /json/list`, `PUT /json/new?about:blank`, `GET /json/close/<id>`; Chrome rechaza `GET /json/new` con `405`). En `sinope`, los 4 perfiles además enlazan `NativeMessagingHosts` para `Claude in Chrome`.
+- **Convivencia:** abre siempre una pestaña temporal y ciérrala en `finally`; nunca cierres las ventanas base ni mezcles cuentas.
+- **Si un sitio pide login, 2FA o CAPTCHA:** nunca pidas contraseñas ni códigos por chat; avisa a Rubén con el enlace `https://sinope.tailf70cf8.ts.net:9119` (**Screen → Take Over**, accesible desde PC y celular, o vía **Hermes Desktop** `Mod+Shift+F10`) indicando cuál de los 4 navegadores (`academicos`, `udg`, `arqueonautis` o `enlace`) necesita acceso.
 
 ## Navegador para agentes: qué herramienta usar (desde 2026-10-26)
 
