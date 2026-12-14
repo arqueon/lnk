@@ -30,7 +30,14 @@ choices=$'Webapp oficial\twebui'
 if "${hermes_cli}" "${profile}" desktop-available 2>/dev/null; then
   choices+=$'\nDesktop oficial\tdesktop'
 fi
-if command -v conduit >/dev/null 2>&1 || [[ -x "${HOME}/Applications/Conduit-linux-x86_64.AppImage" ]]; then
+conduit_bin="${HOME}/.local/bin/conduit"
+if [[ ! -f "$conduit_bin" || ! -x "$conduit_bin" ]]; then
+  conduit_bin="$(type -P conduit || true)"
+fi
+if [[ -z "$conduit_bin" ]]; then
+  conduit_bin="${HOME}/Applications/Conduit-linux-x86_64.AppImage"
+fi
+if [[ -f "$conduit_bin" && -x "$conduit_bin" ]]; then
   choices+=$'\nConduit Hermes\tconduit'
 fi
 choices+=$'\nTUI oficial persistente (tmux)\ttui'
@@ -91,10 +98,8 @@ case "${action}" in
     exec "${hermes_cli}" "${profile}" desktop
     ;;
   conduit)
-    if command -v conduit >/dev/null 2>&1; then
-      exec conduit
-    elif [[ -x "${HOME}/Applications/Conduit-linux-x86_64.AppImage" ]]; then
-      exec "${HOME}/Applications/Conduit-linux-x86_64.AppImage"
+    if [[ -f "$conduit_bin" && -x "$conduit_bin" ]]; then
+      exec "$conduit_bin"
     else
       notify-send -u critical "Hermes remoto" "No se encontró Conduit instalado."
       exit 1
