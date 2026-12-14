@@ -30,6 +30,9 @@ choices=$'Webapp oficial\twebui'
 if "${hermes_cli}" "${profile}" desktop-available 2>/dev/null; then
   choices+=$'\nDesktop oficial\tdesktop'
 fi
+if command -v conduit >/dev/null 2>&1 || [[ -x "${HOME}/Applications/Conduit-linux-x86_64.AppImage" ]]; then
+  choices+=$'\nConduit Hermes\tconduit'
+fi
 choices+=$'\nTUI oficial persistente (tmux)\ttui'
 
 select_choice() {
@@ -86,6 +89,16 @@ case "${action}" in
     ;;
   desktop)
     exec "${hermes_cli}" "${profile}" desktop
+    ;;
+  conduit)
+    if command -v conduit >/dev/null 2>&1; then
+      exec conduit
+    elif [[ -x "${HOME}/Applications/Conduit-linux-x86_64.AppImage" ]]; then
+      exec "${HOME}/Applications/Conduit-linux-x86_64.AppImage"
+    else
+      notify-send -u critical "Hermes remoto" "No se encontró Conduit instalado."
+      exit 1
+    fi
     ;;
   *)
     if output="$("${hermes_cli}" "${profile}" "${action}" 2>&1)"; then

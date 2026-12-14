@@ -450,6 +450,14 @@ window-rule {
     open-on-workspace "files"
 }
 
+// @id=wr_1797214333514318082 @name=com.nousresearch.hermes
+window-rule {
+    match app-id="^com.nousresearch.hermes$"
+    open-maximized true
+    open-focused true
+    open-on-workspace "agents2"
+}
+
 // @id=dms-window-opaque @name=DMS Window Opaque
 window-rule {
     match app-id="^(dev\\.duxlabs\\.shell|com\\.danklinux\\.dms)$"
