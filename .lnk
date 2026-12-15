@@ -97,6 +97,7 @@
 .local/bin/gemini-image-quota
 .local/bin/herdr-atajos
 .local/bin/herdr-migrar-tui
+.local/bin/hermes-clip
 .local/bin/hermes-sinope
 .local/bin/hermes-tui
 .local/bin/hermina-tui
