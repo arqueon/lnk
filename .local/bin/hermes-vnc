@@ -34,7 +34,7 @@ Uso: hermes-vnc [OPCIONES] [-- ARGS_VNCVIEWER...]
 Opciones:
   -p, --profile NAME  Perfil de Bot Desktop (default | estudio | ...). Default: default
   -u, --user USER     Usuario SSH remoto (default: hermes, o hermes-abdel en equipo de Abdel)
-  --viewer NAME       Visor a usar: auto | vncviewer | gvncviewer (default: auto)
+  --viewer NAME       Visor a usar: auto | vncviewer | flatpak | gvncviewer (default: auto)
   --watch             Modo solo lectura (ViewOnly en vncviewer; no toca SendCutText ni Lease)
   --no-clip           No activar SendCutText=1 en Xvnc
   --no-lease          No adquirir ni liberar el Control Lease de Hermes
@@ -125,32 +125,54 @@ die() {
   exit 1
 }
 
-viewer_bin=""
+viewer_cmd=()
 viewer_kind=""
+has_flatpak_tigervnc() {
+  command -v flatpak >/dev/null 2>&1 && flatpak info org.tigervnc.vncviewer >/dev/null 2>&1
+}
+
 case "${viewer_pref}" in
   auto)
-    if viewer_bin="$(command -v vncviewer 2>/dev/null)"; then
+    if vbin="$(command -v vncviewer 2>/dev/null)"; then
+      viewer_cmd=("${vbin}")
       viewer_kind="vncviewer"
-    elif viewer_bin="$(command -v gvncviewer 2>/dev/null)"; then
+    elif has_flatpak_tigervnc; then
+      viewer_cmd=(flatpak run org.tigervnc.vncviewer)
+      viewer_kind="tigervnc-flatpak"
+    elif vbin="$(command -v gvncviewer 2>/dev/null)"; then
+      viewer_cmd=("${vbin}")
       viewer_kind="gvncviewer"
     fi
     ;;
   vncviewer|tigervnc)
-    viewer_bin="$(command -v vncviewer 2>/dev/null || true)"
-    [[ -n "${viewer_bin}" ]] && viewer_kind="vncviewer"
+    if vbin="$(command -v vncviewer 2>/dev/null)"; then
+      viewer_cmd=("${vbin}")
+      viewer_kind="vncviewer"
+    elif has_flatpak_tigervnc; then
+      viewer_cmd=(flatpak run org.tigervnc.vncviewer)
+      viewer_kind="tigervnc-flatpak"
+    fi
+    ;;
+  flatpak)
+    if has_flatpak_tigervnc; then
+      viewer_cmd=(flatpak run org.tigervnc.vncviewer)
+      viewer_kind="tigervnc-flatpak"
+    fi
     ;;
   gvncviewer|gtk-vnc)
-    viewer_bin="$(command -v gvncviewer 2>/dev/null || true)"
-    [[ -n "${viewer_bin}" ]] && viewer_kind="gvncviewer"
+    if vbin="$(command -v gvncviewer 2>/dev/null)"; then
+      viewer_cmd=("${vbin}")
+      viewer_kind="gvncviewer"
+    fi
     ;;
   *)
-    echo "Visor inválido: ${viewer_pref} (usa auto, vncviewer o gvncviewer)" >&2
+    echo "Visor inválido: ${viewer_pref} (usa auto, vncviewer, flatpak o gvncviewer)" >&2
     exit 2
     ;;
 esac
 
-if [[ -z "${viewer_bin}" && "${dry_run}" -eq 0 ]]; then
-  die "No se encontró vncviewer ni gvncviewer (instala tigervnc o gtk-vnc)."
+if [[ "${#viewer_cmd[@]}" -eq 0 && "${dry_run}" -eq 0 ]]; then
+  die "No se encontró TigerVNC ni gvncviewer (instala: flatpak install --user -y flathub org.tigervnc.vncviewer)."
 fi
 
 ssh_opts=(-o BatchMode=yes -o ConnectTimeout=8 -o ServerAliveInterval=15 -o ServerAliveCountMax=3)
@@ -194,9 +216,10 @@ fi
 IFS=$'\t' read -r _ remote_sock remote_env remote_profile_home initial_send_cut <<<"${probe_out}"
 
 if [[ "${dry_run}" -eq 1 ]]; then
+  viewer_desc="${viewer_cmd[*]:-instala org.tigervnc.vncviewer}"
   printf 'OK viewer=%s(%s) target=%s profile=%s sock=%s SendCutText=%s\n' \
-    "${viewer_kind:-MISSING}" "${viewer_bin:-instala tigervnc o gtk-vnc}" "${target}" "${profile}" "${remote_sock}" "${initial_send_cut}"
-  [[ -n "${viewer_bin}" ]] || exit 1
+    "${viewer_kind:-MISSING}" "${viewer_desc}" "${target}" "${profile}" "${remote_sock}" "${initial_send_cut}"
+  [[ "${#viewer_cmd[@]}" -gt 0 ]] || exit 1
   exit 0
 fi
 
@@ -318,7 +341,7 @@ for _ in $(seq 1 50); do
 done
 [[ "${ready}" -eq 1 ]] || die "Tiempo agotado esperando el túnel VNC local."
 
-if [[ "${viewer_kind}" == "vncviewer" ]]; then
+if [[ "${viewer_kind}" == "vncviewer" || "${viewer_kind}" == "tigervnc-flatpak" ]]; then
   vnc_args=(
     -Shared=1
     -RemoteResize=1
@@ -331,7 +354,7 @@ if [[ "${viewer_kind}" == "vncviewer" ]]; then
     vnc_args+=(-AcceptClipboard=1 -SendClipboard=1)
   fi
   notify_msg normal "Hermes VNC" "Conectado (${viewer_kind}) a ${remote_user}:${profile}."
-  "${viewer_bin}" "${vnc_args[@]}" "${extra_args[@]}" "127.0.0.1::${local_port}"
+  "${viewer_cmd[@]}" "${vnc_args[@]}" "${extra_args[@]}" "127.0.0.1::${local_port}"
 else
   vnc_disp=$((local_port - 5900))
   vnc_args=(--clipboard-target=default)
@@ -344,8 +367,8 @@ else
   # gtk-vnc bajo GDK_BACKEND=wayland en Niri (especialmente con escala fraccional) pierde
   # interacción de ratón/teclado; forzar XWayland (GDK_BACKEND=x11) como en virt-manager.
   if [[ -n "${DISPLAY:-}" ]]; then
-    GDK_BACKEND=x11 "${viewer_bin}" "${vnc_args[@]}" "${extra_args[@]}" "127.0.0.1:${vnc_disp}"
+    GDK_BACKEND=x11 "${viewer_cmd[@]}" "${vnc_args[@]}" "${extra_args[@]}" "127.0.0.1:${vnc_disp}"
   else
-    "${viewer_bin}" "${vnc_args[@]}" "${extra_args[@]}" "127.0.0.1:${vnc_disp}"
+    "${viewer_cmd[@]}" "${vnc_args[@]}" "${extra_args[@]}" "127.0.0.1:${vnc_disp}"
   fi
 fi
