@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# hermes-vnc — Abre el Bot Desktop XFCE de Hermes en sinope con TigerVNC local
-# sobre túnel SSH a rfb.sock, con portapapeles bidireccional temporal (SendCutText)
-# y coordinación automática del Control Lease de Hermes.
+# hermes-vnc — Abre el Bot Desktop XFCE de Hermes en sinope con visor VNC local
+# (TigerVNC vncviewer o Gtk-VNC gvncviewer) sobre túnel SSH a rfb.sock,
+# con portapapeles bidireccional temporal (SendCutText) y coordinación del Control Lease.
 
 sinope_host="${HERMES_SINOPE_HOST:-100.107.89.3}"
 host_name="$(hostnamectl --static 2>/dev/null || hostname 2>/dev/null || echo local)"
@@ -18,6 +18,7 @@ else
 fi
 
 profile="default"
+viewer_pref="auto"
 watch_only=0
 no_clip=0
 no_lease=0
@@ -33,7 +34,8 @@ Uso: hermes-vnc [OPCIONES] [-- ARGS_VNCVIEWER...]
 Opciones:
   -p, --profile NAME  Perfil de Bot Desktop (default | estudio | ...). Default: default
   -u, --user USER     Usuario SSH remoto (default: hermes, o hermes-abdel en equipo de Abdel)
-  --watch             Modo solo lectura (ViewOnly; no toca SendCutText ni el Control Lease)
+  --viewer NAME       Visor a usar: auto | vncviewer | gvncviewer (default: auto)
+  --watch             Modo solo lectura (ViewOnly en vncviewer; no toca SendCutText ni Lease)
   --no-clip           No activar SendCutText=1 en Xvnc
   --no-lease          No adquirir ni liberar el Control Lease de Hermes
   --force-lease       Tomar el Control Lease aunque otro visor humano lo tenga
@@ -57,6 +59,11 @@ while [[ $# -gt 0 ]]; do
     -u|--user)
       [[ $# -ge 2 ]] || { echo "Falta valor para $1" >&2; exit 2; }
       remote_user="$2"
+      shift 2
+      ;;
+    --viewer)
+      [[ $# -ge 2 ]] || { echo "Falta valor para $1" >&2; exit 2; }
+      viewer_pref="$2"
       shift 2
       ;;
     --watch)
@@ -118,9 +125,32 @@ die() {
   exit 1
 }
 
-viewer_bin="$(command -v vncviewer || true)"
+viewer_bin=""
+viewer_kind=""
+case "${viewer_pref}" in
+  auto)
+    if viewer_bin="$(command -v vncviewer 2>/dev/null)"; then
+      viewer_kind="vncviewer"
+    elif viewer_bin="$(command -v gvncviewer 2>/dev/null)"; then
+      viewer_kind="gvncviewer"
+    fi
+    ;;
+  vncviewer|tigervnc)
+    viewer_bin="$(command -v vncviewer 2>/dev/null || true)"
+    [[ -n "${viewer_bin}" ]] && viewer_kind="vncviewer"
+    ;;
+  gvncviewer|gtk-vnc)
+    viewer_bin="$(command -v gvncviewer 2>/dev/null || true)"
+    [[ -n "${viewer_bin}" ]] && viewer_kind="gvncviewer"
+    ;;
+  *)
+    echo "Visor inválido: ${viewer_pref} (usa auto, vncviewer o gvncviewer)" >&2
+    exit 2
+    ;;
+esac
+
 if [[ -z "${viewer_bin}" && "${dry_run}" -eq 0 ]]; then
-  die "Falta 'vncviewer' (instala el paquete tigervnc: sudo pacman -S --needed tigervnc)."
+  die "No se encontró vncviewer ni gvncviewer (instala tigervnc o gtk-vnc)."
 fi
 
 ssh_opts=(-o BatchMode=yes -o ConnectTimeout=8 -o ServerAliveInterval=15 -o ServerAliveCountMax=3)
@@ -164,8 +194,8 @@ fi
 IFS=$'\t' read -r _ remote_sock remote_env remote_profile_home initial_send_cut <<<"${probe_out}"
 
 if [[ "${dry_run}" -eq 1 ]]; then
-  printf 'OK viewer=%s target=%s profile=%s sock=%s SendCutText=%s\n' \
-    "${viewer_bin:-MISSING(tigervnc)}" "${target}" "${profile}" "${remote_sock}" "${initial_send_cut}"
+  printf 'OK viewer=%s(%s) target=%s profile=%s sock=%s SendCutText=%s\n' \
+    "${viewer_kind:-MISSING}" "${viewer_bin:-instala tigervnc o gtk-vnc}" "${target}" "${profile}" "${remote_sock}" "${initial_send_cut}"
   [[ -n "${viewer_bin}" ]] || exit 1
   exit 0
 fi
@@ -253,8 +283,21 @@ if [[ "${watch_only}" -eq 0 && "${no_clip}" -eq 0 && "${initial_send_cut}" != "o
   fi
 fi
 
-# Allocate free local TCP port and open SSH tunnel to remote Unix socket rfb.sock.
-local_port="$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')"
+# Allocate free local TCP port in 5920..5999 (compatible with both vncviewer ::port and gvncviewer :display).
+local_port="$(python3 - <<'PY'
+import socket, sys
+for port in range(5920, 6000):
+    s = socket.socket()
+    try:
+        s.bind(("127.0.0.1", port))
+        print(port)
+        s.close()
+        sys.exit(0)
+    except OSError:
+        s.close()
+sys.exit(1)
+PY
+)" || die "No hay puertos locales libres en 5920..5999."
 
 ssh "${ssh_opts[@]}" -N -o ExitOnForwardFailure=yes \
   -L "127.0.0.1:${local_port}:${remote_sock}" \
@@ -275,17 +318,28 @@ for _ in $(seq 1 50); do
 done
 [[ "${ready}" -eq 1 ]] || die "Tiempo agotado esperando el túnel VNC local."
 
-vnc_args=(
-  -Shared=1
-  -RemoteResize=1
-  -SendPrimary=0
-  -SetPrimary=0
-)
-if [[ "${watch_only}" -eq 1 ]]; then
-  vnc_args+=(-ViewOnly=1 -AcceptClipboard=0 -SendClipboard=0)
+if [[ "${viewer_kind}" == "vncviewer" ]]; then
+  vnc_args=(
+    -Shared=1
+    -RemoteResize=1
+    -SendPrimary=0
+    -SetPrimary=0
+  )
+  if [[ "${watch_only}" -eq 1 ]]; then
+    vnc_args+=(-ViewOnly=1 -AcceptClipboard=0 -SendClipboard=0)
+  else
+    vnc_args+=(-AcceptClipboard=1 -SendClipboard=1)
+  fi
+  notify_msg normal "Hermes VNC" "Conectado (${viewer_kind}) a ${remote_user}:${profile}."
+  "${viewer_bin}" "${vnc_args[@]}" "${extra_args[@]}" "127.0.0.1::${local_port}"
 else
-  vnc_args+=(-AcceptClipboard=1 -SendClipboard=1)
+  vnc_disp=$((local_port - 5900))
+  vnc_args=(--clipboard-target=default)
+  if [[ "${watch_only}" -eq 1 || "${no_clip}" -eq 1 ]]; then
+    vnc_args+=(--clipboard-sync=none)
+  else
+    vnc_args+=(--clipboard-sync=both)
+  fi
+  notify_msg normal "Hermes VNC" "Conectado (${viewer_kind}) a ${remote_user}:${profile}."
+  "${viewer_bin}" "${vnc_args[@]}" "${extra_args[@]}" "127.0.0.1:${vnc_disp}"
 fi
-
-notify_msg normal "Hermes VNC" "Conectado a ${remote_user}:${profile} (clipboard bidireccional activo)."
-"${viewer_bin}" "${vnc_args[@]}" "${extra_args[@]}" "127.0.0.1::${local_port}"
