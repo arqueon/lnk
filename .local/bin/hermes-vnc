@@ -1,0 +1,291 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# hermes-vnc — Abre el Bot Desktop XFCE de Hermes en sinope con TigerVNC local
+# sobre túnel SSH a rfb.sock, con portapapeles bidireccional temporal (SendCutText)
+# y coordinación automática del Control Lease de Hermes.
+
+sinope_host="${HERMES_SINOPE_HOST:-100.107.89.3}"
+host_name="$(hostnamectl --static 2>/dev/null || hostname 2>/dev/null || echo local)"
+local_user="${USER:-$(id -un)}"
+
+if [[ -n "${HERMES_SINOPE_USER:-}" ]]; then
+  remote_user="${HERMES_SINOPE_USER}"
+elif [[ "${host_name}" == abdel* || "${local_user}" == "abdel" ]]; then
+  remote_user="hermes-abdel"
+else
+  remote_user="hermes"
+fi
+
+profile="default"
+watch_only=0
+no_clip=0
+no_lease=0
+force_lease=0
+notify=0
+dry_run=0
+extra_args=()
+
+usage() {
+  cat <<'EOF'
+Uso: hermes-vnc [OPCIONES] [-- ARGS_VNCVIEWER...]
+
+Opciones:
+  -p, --profile NAME  Perfil de Bot Desktop (default | estudio | ...). Default: default
+  -u, --user USER     Usuario SSH remoto (default: hermes, o hermes-abdel en equipo de Abdel)
+  --watch             Modo solo lectura (ViewOnly; no toca SendCutText ni el Control Lease)
+  --no-clip           No activar SendCutText=1 en Xvnc
+  --no-lease          No adquirir ni liberar el Control Lease de Hermes
+  --force-lease       Tomar el Control Lease aunque otro visor humano lo tenga
+  -n, --notify        Mostrar notificaciones de escritorio
+  --check, --dry-run  Verificar vncviewer, SSH, rfb.sock y vncconfig sin abrir ventana
+  -h, --help          Mostrar esta ayuda
+
+Variables:
+  HERMES_SINOPE_HOST  Host SSH (default: 100.107.89.3)
+  HERMES_SINOPE_USER  Usuario remoto
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -p|--profile)
+      [[ $# -ge 2 ]] || { echo "Falta valor para $1" >&2; exit 2; }
+      profile="$2"
+      shift 2
+      ;;
+    -u|--user)
+      [[ $# -ge 2 ]] || { echo "Falta valor para $1" >&2; exit 2; }
+      remote_user="$2"
+      shift 2
+      ;;
+    --watch)
+      watch_only=1
+      shift
+      ;;
+    --no-clip)
+      no_clip=1
+      shift
+      ;;
+    --no-lease)
+      no_lease=1
+      shift
+      ;;
+    --force-lease)
+      force_lease=1
+      shift
+      ;;
+    -n|--notify)
+      notify=1
+      shift
+      ;;
+    --check|--dry-run)
+      dry_run=1
+      shift
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    --)
+      shift
+      extra_args+=("$@")
+      break
+      ;;
+    *)
+      echo "Opción desconocida: $1" >&2
+      exit 2
+      ;;
+  esac
+done
+
+if [[ ! "${profile}" =~ ^[A-Za-z0-9._-]+$ ]]; then
+  echo "Nombre de perfil inválido: ${profile}" >&2
+  exit 2
+fi
+
+notify_msg() {
+  local urgency="$1" title="$2" body="$3"
+  if [[ "${notify}" -eq 1 ]] && command -v notify-send >/dev/null 2>&1; then
+    notify-send -u "${urgency}" -a "Hermes VNC" "${title}" "${body}" || true
+  fi
+}
+
+die() {
+  local msg="$1"
+  echo "hermes-vnc: ${msg}" >&2
+  notify_msg critical "Hermes VNC" "${msg}"
+  exit 1
+}
+
+viewer_bin="$(command -v vncviewer || true)"
+if [[ -z "${viewer_bin}" && "${dry_run}" -eq 0 ]]; then
+  die "Falta 'vncviewer' (instala el paquete tigervnc: sudo pacman -S --needed tigervnc)."
+fi
+
+ssh_opts=(-o BatchMode=yes -o ConnectTimeout=8 -o ServerAliveInterval=15 -o ServerAliveCountMax=3)
+abdel_key="${HOME}/.ssh/id_ed25519_hermes_abdel_sinope"
+if [[ "${remote_user}" == "hermes-abdel" && -r "${abdel_key}" ]]; then
+  ssh_opts+=(-o IdentitiesOnly=yes -i "${abdel_key}")
+fi
+target="${remote_user}@${sinope_host}"
+
+if [[ "${profile}" == "default" ]]; then
+  bd_rel=".hermes/bot-desktop"
+  profile_home_rel=".hermes"
+else
+  bd_rel=".hermes/profiles/${profile}/bot-desktop"
+  profile_home_rel=".hermes/profiles/${profile}"
+fi
+
+# Resolve remote paths and verify Bot Desktop is running.
+probe_out="$(ssh "${ssh_opts[@]}" "${target}" bash -s -- "${bd_rel}" "${profile_home_rel}" <<'EOF'
+set -euo pipefail
+bd="$HOME/$1"
+phome="$HOME/$2"
+sock="$bd/rfb.sock"
+envf="$bd/env"
+if [[ ! -S "$sock" || ! -r "$envf" ]]; then
+  echo "ERR:Bot Desktop no está activo en $bd"
+  exit 0
+fi
+set -a
+. "$envf"
+set +a
+send_cut="$(vncconfig -get SendCutText 2>/dev/null || echo unknown)"
+printf 'OK\t%s\t%s\t%s\t%s\n' "$sock" "$envf" "$phome" "$send_cut"
+EOF
+)" || die "No se pudo conectar por SSH a ${target}."
+
+if [[ "${probe_out}" == ERR:* ]]; then
+  die "${probe_out#ERR:}"
+fi
+
+IFS=$'\t' read -r _ remote_sock remote_env remote_profile_home initial_send_cut <<<"${probe_out}"
+
+if [[ "${dry_run}" -eq 1 ]]; then
+  printf 'OK viewer=%s target=%s profile=%s sock=%s SendCutText=%s\n' \
+    "${viewer_bin:-MISSING(tigervnc)}" "${target}" "${profile}" "${remote_sock}" "${initial_send_cut}"
+  [[ -n "${viewer_bin}" ]] || exit 1
+  exit 0
+fi
+
+# State tracking for clean exit.
+tunnel_pid=""
+enabled_send_cut=0
+acquired_lease=0
+viewer_id="vnc-${host_name}-$$"
+state_dir="${XDG_RUNTIME_DIR:-/tmp}/hermes-vnc-${remote_user}-${profile}"
+mkdir -p "${state_dir}"
+pid_file="${state_dir}/$$.pid"
+printf '%s\n' "$$" > "${pid_file}"
+
+other_instances_alive() {
+  local f p
+  for f in "${state_dir}"/*.pid; do
+    [[ -e "$f" ]] || continue
+    p="$(basename "$f" .pid)"
+    [[ "$p" == "$$" ]] && continue
+    if kill -0 "$p" 2>/dev/null; then
+      return 0
+    else
+      rm -f "$f"
+    fi
+  done
+  return 1
+}
+
+cleanup() {
+  rm -f "${pid_file}" 2>/dev/null || true
+
+  if [[ -n "${tunnel_pid}" ]]; then
+    kill "${tunnel_pid}" 2>/dev/null || true
+    wait "${tunnel_pid}" 2>/dev/null || true
+  fi
+
+  if [[ "${enabled_send_cut}" -eq 1 ]] && ! other_instances_alive; then
+    ssh "${ssh_opts[@]}" "${target}" \
+      "set -a; . '${remote_env}'; set +a; vncconfig -set SendCutText=0 >/dev/null 2>&1 || true" \
+      >/dev/null 2>&1 || true
+  fi
+
+  if [[ "${acquired_lease}" -eq 1 ]]; then
+    ssh "${ssh_opts[@]}" "${target}" bash -s -- "${remote_profile_home}" "${viewer_id}" <<'EOF' >/dev/null 2>&1 || true
+py="$HOME/.hermes/hermes-agent/venv/bin/python"
+[[ -x "$py" ]] || py="python3"
+PYTHONPATH="$HOME/.hermes/hermes-agent" "$py" - "$1" "$2" <<'PY'
+import sys
+from bots.desktop import lease
+lease.release(sys.argv[2], profile_key=sys.argv[1])
+PY
+EOF
+  fi
+}
+trap cleanup EXIT INT TERM
+
+# Coordinate Hermes Control Lease unless --watch or --no-lease.
+if [[ "${watch_only}" -eq 0 && "${no_lease}" -eq 0 ]]; then
+  lease_res="$(ssh "${ssh_opts[@]}" "${target}" bash -s -- "${remote_profile_home}" "${viewer_id}" "VNC local (${host_name})" "${force_lease}" <<'EOF' 2>/dev/null || echo "SKIP"
+py="$HOME/.hermes/hermes-agent/venv/bin/python"
+[[ -x "$py" ]] || py="python3"
+PYTHONPATH="$HOME/.hermes/hermes-agent" "$py" - "$1" "$2" "$3" "$4" <<'PY'
+import sys
+from bots.desktop import lease
+phome, vid, reason, force = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4] == "1"
+cur = lease.get(phome)
+if cur.holder == lease.HUMAN and not force:
+    print("HUMAN_ALREADY")
+else:
+    lease.acquire(vid, profile_key=phome, reason=reason)
+    print("ACQUIRED")
+PY
+EOF
+  )"
+  if [[ "${lease_res}" == "ACQUIRED" ]]; then
+    acquired_lease=1
+  fi
+fi
+
+# Enable bidirectional clipboard (SendCutText=1) temporarily while interactive viewer runs.
+if [[ "${watch_only}" -eq 0 && "${no_clip}" -eq 0 && "${initial_send_cut}" != "on" ]]; then
+  if ssh "${ssh_opts[@]}" "${target}" "set -a; . '${remote_env}'; set +a; vncconfig -set SendCutText=1 >/dev/null 2>&1"; then
+    enabled_send_cut=1
+  fi
+fi
+
+# Allocate free local TCP port and open SSH tunnel to remote Unix socket rfb.sock.
+local_port="$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')"
+
+ssh "${ssh_opts[@]}" -N -o ExitOnForwardFailure=yes \
+  -L "127.0.0.1:${local_port}:${remote_sock}" \
+  "${target}" &
+tunnel_pid=$!
+
+# Wait for local forwarded port to accept connections (up to 5s).
+ready=0
+for _ in $(seq 1 50); do
+  if ! kill -0 "${tunnel_pid}" 2>/dev/null; then
+    die "Falló el túnel SSH hacia ${remote_sock}."
+  fi
+  if python3 -c "import socket,sys; s=socket.socket(); s.settimeout(0.2); rc=s.connect_ex(('127.0.0.1',${local_port})); s.close(); sys.exit(0 if rc==0 else 1)" 2>/dev/null; then
+    ready=1
+    break
+  fi
+  sleep 0.1
+done
+[[ "${ready}" -eq 1 ]] || die "Tiempo agotado esperando el túnel VNC local."
+
+vnc_args=(
+  -Shared=1
+  -RemoteResize=1
+  -SendPrimary=0
+  -SetPrimary=0
+)
+if [[ "${watch_only}" -eq 1 ]]; then
+  vnc_args+=(-ViewOnly=1 -AcceptClipboard=0 -SendClipboard=0)
+else
+  vnc_args+=(-AcceptClipboard=1 -SendClipboard=1)
+fi
+
+notify_msg normal "Hermes VNC" "Conectado a ${remote_user}:${profile} (clipboard bidireccional activo)."
+"${viewer_bin}" "${vnc_args[@]}" "${extra_args[@]}" "127.0.0.1::${local_port}"

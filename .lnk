@@ -100,6 +100,7 @@
 .local/bin/hermes-clip
 .local/bin/hermes-sinope
 .local/bin/hermes-tui
+.local/bin/hermes-vnc
 .local/bin/hermina-tui
 .local/bin/nas-btb-unlock
 .local/bin/restore-herdr-agents
