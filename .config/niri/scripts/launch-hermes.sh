@@ -41,6 +41,13 @@ if [[ -f "$conduit_bin" && -x "$conduit_bin" ]]; then
   choices+=$'\nConduit Hermes\tconduit'
 fi
 choices+=$'\nTUI oficial persistente (tmux)\ttui'
+hermes_vnc_bin="${HOME}/.local/bin/hermes-vnc"
+if [[ ! -x "$hermes_vnc_bin" ]]; then
+  hermes_vnc_bin="$(type -P hermes-vnc || true)"
+fi
+if [[ -n "$hermes_vnc_bin" && -x "$hermes_vnc_bin" ]]; then
+  choices+=$'\nBot Desktop XFCE (VNC local)\tvnc'
+fi
 
 select_choice() {
   local selected="" menu_lines
@@ -102,6 +109,14 @@ case "${action}" in
       exec "$conduit_bin"
     else
       notify-send -u critical "Hermes remoto" "No se encontró Conduit instalado."
+      exit 1
+    fi
+    ;;
+  vnc)
+    if [[ -n "$hermes_vnc_bin" && -x "$hermes_vnc_bin" ]]; then
+      exec "$hermes_vnc_bin" --user "${profile}" --notify
+    else
+      notify-send -u critical "Hermes remoto" "No se encontró hermes-vnc instalado."
       exit 1
     fi
     ;;

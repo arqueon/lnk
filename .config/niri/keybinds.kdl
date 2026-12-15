@@ -36,7 +36,10 @@ binds {
     Mod+Alt+F9 hotkey-overlay-title="Media download apps" { spawn "~/.config/niri/scripts/launch-media-apps.sh"; }
     Mod+F10 { spawn "~/.config/niri/scripts/launch-anytype.sh"; }
     Mod+Shift+F10 hotkey-overlay-title="Interfaces remotas de Hermes" { spawn "~/.config/niri/scripts/launch-hermes.sh"; }
+    Mod+Alt+F10 repeat=false hotkey-overlay-title="Hermes Bot Desktop (VNC local)" { spawn "~/.local/bin/hermes-vnc" "--notify"; }
     Mod+Ctrl+F10 hotkey-overlay-title="Herder" { spawn "herdr-app"; }
+    Mod+Ctrl+V repeat=false hotkey-overlay-title="Hermes XFCE: traer portapapeles" { spawn "~/.local/bin/hermes-clip" "pull" "--notify"; }
+    Mod+Ctrl+Shift+V repeat=false hotkey-overlay-title="Hermes XFCE: exportar portapapeles" { spawn "~/.local/bin/hermes-clip" "export" "--notify"; }
     Mod+F11 hotkey-overlay-title="Home Assistant" { spawn-sh "~/.config/niri/scripts/run_chrome.sh --app=https://ha.arqueonautis.org/casa-vistosa/principal"; }
     Mod+Alt+F11 { spawn "antigravity-ide"; }
     Mod+Shift+F11 hotkey-overlay-title="Catálogo de Apps de IA" { spawn "~/.config/niri/scripts/launch-ai-menu.sh"; }
