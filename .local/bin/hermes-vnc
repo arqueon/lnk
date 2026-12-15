@@ -341,5 +341,11 @@ else
     vnc_args+=(--clipboard-sync=both)
   fi
   notify_msg normal "Hermes VNC" "Conectado (${viewer_kind}) a ${remote_user}:${profile}."
-  "${viewer_bin}" "${vnc_args[@]}" "${extra_args[@]}" "127.0.0.1:${vnc_disp}"
+  # gtk-vnc bajo GDK_BACKEND=wayland en Niri (especialmente con escala fraccional) pierde
+  # interacción de ratón/teclado; forzar XWayland (GDK_BACKEND=x11) como en virt-manager.
+  if [[ -n "${DISPLAY:-}" ]]; then
+    GDK_BACKEND=x11 "${viewer_bin}" "${vnc_args[@]}" "${extra_args[@]}" "127.0.0.1:${vnc_disp}"
+  else
+    "${viewer_bin}" "${vnc_args[@]}" "${extra_args[@]}" "127.0.0.1:${vnc_disp}"
+  fi
 fi
