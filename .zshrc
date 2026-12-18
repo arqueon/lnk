@@ -355,6 +355,20 @@ vpn-sinope() { ssh -t sinope sudo udg-vpn up "${(qq)${*:-sin motivo}}"; }
 alias vpn-sinope-off='ssh sinope sudo udg-vpn down'
 alias vpn-sinope-status='ssh sinope udg-vpn status'
 
+# Audio del sistema a la TV LG de la sala por AirPlay, sin pantalla (doubletake -no-video; servicio de usuario tv-audio, solo casa).
+# Retraso ~2 s: bien para música, no para video. La TV debe estar encendida.
+tv-audio() {
+  pactl get-default-sink > "${XDG_RUNTIME_DIR:-/tmp}/tv-audio.prev" 2>/dev/null
+  systemctl --user start tv-audio || return
+  local i; for i in {1..20}; do pactl list short sinks | grep -q $'\tdoubletake\t' && break; sleep 0.5; done
+  pactl set-default-sink doubletake && echo "Audio → TV (doubletake). Apagar: tv-audio-off"
+}
+tv-audio-off() {
+  local prev; prev=$(cat "${XDG_RUNTIME_DIR:-/tmp}/tv-audio.prev" 2>/dev/null)
+  [[ -n $prev && $prev != doubletake ]] && pactl set-default-sink "$prev"
+  systemctl --user stop tv-audio && echo "Audio de vuelta en ${prev:-la salida por defecto}"
+}
+
 # Cuentas de Claude Code (rotables con `claude-cuenta usar <personal|udg1|udg2>`).
 # CLAUDE.md, settings, skills, hooks y plugins se comparten por symlink; mcpServers con `claude-cuenta sync-mcp`.
 # openusage las reporta al hub de sinope con openusage-cuenta@claude_udgN.service.
