@@ -5,3 +5,8 @@
 .config/niri/workspaces.kdl
 .config/satty/config.toml
 AGENTS.md
+.local/bin/claude
+.local/bin/claude-cuenta
+.local/bin/cca
+.config/herdr-app/mods/claude-accounts
+.config/niri/scripts/launch-claude-cuenta-menu.sh

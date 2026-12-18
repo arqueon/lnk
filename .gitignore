@@ -4,3 +4,5 @@
 # Tipos y jsconfig autogenerados por herdr-app dentro de cada mod
 .config/herdr-app/mods/*/gpui-kit.d.ts
 .config/herdr-app/mods/*/jsconfig.json
+*/.config/herdr-app/mods/*/gpui-kit.d.ts
+*/.config/herdr-app/mods/*/jsconfig.json

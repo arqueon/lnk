@@ -15,3 +15,8 @@
 .config/satty/config.toml
 .config/tuios/config.d/hosts.toml
 AGENTS.md
+.local/bin/claude
+.local/bin/claude-cuenta
+.local/bin/cca
+.config/herdr-app/mods/claude-accounts
+.config/niri/scripts/launch-claude-cuenta-menu.sh
