@@ -361,12 +361,14 @@ tv-audio() {
   pactl get-default-sink > "${XDG_RUNTIME_DIR:-/tmp}/tv-audio.prev" 2>/dev/null
   systemctl --user start tv-audio || return
   local i; for i in {1..20}; do pactl list short sinks | grep -q $'\tdoubletake\t' && break; sleep 0.5; done
-  pactl set-default-sink doubletake && echo "Audio → TV (doubletake). Apagar: tv-audio-off"
+  pactl set-default-sink doubletake && echo "Audio → TV (doubletake). Apagar: tv-audio-off" &&
+    notify-send -i video-display "Audio enviado a la TV de la sala" "AirPlay, retraso ~2 s. Para volver: tv-audio-off"
 }
 tv-audio-off() {
   local prev; prev=$(cat "${XDG_RUNTIME_DIR:-/tmp}/tv-audio.prev" 2>/dev/null)
   [[ -n $prev && $prev != doubletake ]] && pactl set-default-sink "$prev"
-  systemctl --user stop tv-audio && echo "Audio de vuelta en ${prev:-la salida por defecto}"
+  systemctl --user stop tv-audio && echo "Audio de vuelta en ${prev:-la salida por defecto}" &&
+    notify-send -i video-display "Audio de vuelta en este equipo" "Terminó el envío a la TV de la sala"
 }
 
 # Cuentas de Claude Code (rotables con `claude-cuenta usar <personal|udg1|udg2>`).

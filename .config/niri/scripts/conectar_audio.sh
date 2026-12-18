@@ -150,13 +150,14 @@ if [ "$TARGET" = "tv" ]; then
     pactl set-default-sink doubletake
     pactl set-sink-mute doubletake 0
     move_streams_to_sink doubletake
-    notify "TV de la sala" "Audio por AirPlay (retraso ~2 s)" normal video-display
+    notify "Audio enviado a la TV de la sala" "AirPlay, retraso ~2 s. Para volver: Mod+Alt+L (bocinas) o Mod+Alt+P/E" normal video-display
     exit 0
 fi
 
 # Cualquier otra salida libera la TV.
 if systemctl --user is-active --quiet tv-audio.service 2>/dev/null; then
     systemctl --user stop tv-audio.service
+    notify "Audio de vuelta en este equipo" "Terminó el envío a la TV de la sala" normal video-display
 fi
 
 # ── Modo salida local / bocinas de escritorio ──
