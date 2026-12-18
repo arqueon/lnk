@@ -101,6 +101,7 @@ binds {
     Mod+Alt+P hotkey-overlay-title="Audio: Poseidon D80" { spawn-sh "~/.config/niri/scripts/conectar_audio.sh poseidon"; } // Poseidon D80
     Mod+Alt+E { spawn-sh "~/.config/niri/scripts/conectar_audio.sh earfun"; }   // EarFun Air Pro 4
     Mod+Alt+L { spawn-sh "~/.config/niri/scripts/conectar_audio.sh local"; }    // Bocinas locales USB
+    Mod+Alt+A hotkey-overlay-title="Audio: TV de la sala (AirPlay)" { spawn-sh "~/.config/niri/scripts/conectar_audio.sh tv"; }
 
     // ── Mouse y touchpad ──
     Mod+Ctrl+MouseLeft { close-window; }

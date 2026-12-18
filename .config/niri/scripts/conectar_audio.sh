@@ -130,6 +130,35 @@ apply_sink_config() {
     echo "Listo. Audio reproduciéndose en $name."
 }
 
+# ── Modo TV de la sala (AirPlay solo audio con doubletake; servicio de usuario tv-audio, solo casa) ──
+# Emparejado el 2026-12-17. La TV debe estar encendida. Retraso ~2 s: música sí, video no.
+if [ "$TARGET" = "tv" ]; then
+    if ! systemctl --user cat tv-audio.service >/dev/null 2>&1; then
+        notify "Audio" "Este equipo no tiene el servicio tv-audio" critical dialog-error
+        exit 1
+    fi
+    systemctl --user start tv-audio.service
+    for _ in $(seq 1 30); do
+        pactl list sinks short 2>/dev/null | grep -q $'\tdoubletake\t' && break
+        sleep 0.5
+    done
+    if ! pactl list sinks short 2>/dev/null | grep -q $'\tdoubletake\t'; then
+        systemctl --user stop tv-audio.service
+        notify "Audio" "No se pudo conectar con la TV (¿está encendida?)" critical dialog-error
+        exit 1
+    fi
+    pactl set-default-sink doubletake
+    pactl set-sink-mute doubletake 0
+    move_streams_to_sink doubletake
+    notify "TV de la sala" "Audio por AirPlay (retraso ~2 s)" normal video-display
+    exit 0
+fi
+
+# Cualquier otra salida libera la TV.
+if systemctl --user is-active --quiet tv-audio.service 2>/dev/null; then
+    systemctl --user stop tv-audio.service
+fi
+
 # ── Modo salida local / bocinas de escritorio ──
 if [ "$TARGET" = "local" ] || [ "$TARGET" = "bocinas" ]; then
     cleanup_parasitic_clock
