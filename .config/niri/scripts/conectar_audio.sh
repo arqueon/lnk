@@ -150,7 +150,7 @@ if [ "$TARGET" = "tv" ]; then
     pactl set-default-sink doubletake
     pactl set-sink-mute doubletake 0
     move_streams_to_sink doubletake
-    notify "Audio enviado a la TV de la sala" "AirPlay, retraso ~2 s. Para volver: Mod+Alt+L (bocinas) o Mod+Alt+P/E" normal video-display
+    notify "Audio enviado a la TV de la sala" "AirPlay, retraso ~2 s. Para volver: Mod+Alt+U (bocinas USB) o Mod+Alt+P/E" normal video-display
     exit 0
 fi
 

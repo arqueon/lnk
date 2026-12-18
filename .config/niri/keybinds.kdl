@@ -100,7 +100,7 @@ binds {
     Mod+Ctrl+P hotkey-overlay-title="Audio: Poseidon D80" { spawn-sh "~/.config/niri/scripts/conectar_audio.sh poseidon"; }
     Mod+Alt+P hotkey-overlay-title="Audio: Poseidon D80" { spawn-sh "~/.config/niri/scripts/conectar_audio.sh poseidon"; } // Poseidon D80
     Mod+Alt+E { spawn-sh "~/.config/niri/scripts/conectar_audio.sh earfun"; }   // EarFun Air Pro 4
-    Mod+Alt+L { spawn-sh "~/.config/niri/scripts/conectar_audio.sh local"; }    // Bocinas locales USB
+    Mod+Alt+U hotkey-overlay-title="Audio: bocinas USB / salida local" { spawn-sh "~/.config/niri/scripts/conectar_audio.sh local"; } // Mod+Alt+L es Lock Screen (dms/binds.kdl)
     Mod+Alt+A hotkey-overlay-title="Audio: TV de la sala (AirPlay)" { spawn-sh "~/.config/niri/scripts/conectar_audio.sh tv"; }
 
     // ── Mouse y touchpad ──
