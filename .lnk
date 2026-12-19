@@ -76,6 +76,7 @@
 .config/niri/window-rules.kdl
 .config/paru
 .config/plannotator/matugen-preload.js
+.config/starship.toml
 .config/strata-extras/sftp-bookmarks.tsv
 .config/tuios/config.toml
 .config/user-dirs.locale

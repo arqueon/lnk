@@ -1,0 +1,56 @@
+# Starship prompt — Sobrio, Minimalista y Elegante
+# Docs: https://starship.rs/config/
+
+"$schema" = 'https://starship.rs/config-schema.json'
+
+# Línea en blanco para separar comandos y mejorar la legibilidad
+add_newline = true
+
+# Estructura sobria sin fondos Powerline ni ruidos visuales
+format = """
+$directory\
+$git_branch\
+$git_status\
+$cmd_duration\
+$line_break\
+$character"""
+
+# Ruta relativa limpia (azul/cian en negrita)
+[directory]
+style = "bold cyan"
+truncation_length = 3
+truncation_symbol = "…/"
+read_only = " 🔒"
+format = "[$path]($style)[$read_only]($read_only_style) "
+
+# Rama Git discreta (púrpura tenue)
+[git_branch]
+style = "purple"
+format = "on [ $branch]($style) "
+
+# Estado Git conciso y limpio
+[git_status]
+style = "bold red"
+format = '([\[$all_status$ahead_behind\]]($style) )'
+conflicted = "="
+ahead = "⇡"
+behind = "⇣"
+diverged = "⇕"
+untracked = "?"
+stashed = "$"
+modified = "!"
+staged = "+"
+renamed = "»"
+deleted = "✘"
+
+# Duración de comandos largos (>3 segundos)
+[cmd_duration]
+min_time = 3000
+style = "dimmed yellow"
+format = 'took [$duration]($style) '
+
+# Carácter del prompt en la segunda línea
+[character]
+success_symbol = "[❯](bold green)"
+error_symbol = "[❯](bold red)"
+vimcmd_symbol = "[❮](bold yellow)"
