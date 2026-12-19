@@ -194,18 +194,72 @@
   # typeset -g POWERLEVEL9K_OS_ICON_CONTENT_EXPANSION='⭐'
 
   ################################[ prompt_char: prompt symbol ]################################
+  # Identificador corto y color por host junto al símbolo del cursor (conservado también en transient prompt).
+  local _p10k_raw_host="${HOST%%.*}"
+  local _p10k_host_label="$_p10k_raw_host"
+  local _p10k_host_fg=180
+  case "${_p10k_raw_host:l}" in
+    casa-cachyos|casa)
+      _p10k_host_label="casa"
+      _p10k_host_fg=39
+      ;;
+    cachyos-ofi|ofi|oficina)
+      _p10k_host_label="ofi"
+      _p10k_host_fg=214
+      ;;
+    ruben-laptop|laptop)
+      _p10k_host_label="laptop"
+      _p10k_host_fg=43
+      ;;
+    sinope)
+      if [[ "${USER:-}" == "hermes" ]]; then
+        _p10k_host_label="hermes"
+        _p10k_host_fg=209
+      else
+        _p10k_host_label="sinope"
+        _p10k_host_fg=141
+      fi
+      ;;
+    star-lite)
+      _p10k_host_label="star-lite"
+      _p10k_host_fg=111
+      ;;
+    star)
+      _p10k_host_label="star"
+      _p10k_host_fg=111
+      ;;
+    abdel*)
+      _p10k_host_label="abdel"
+      _p10k_host_fg=149
+      ;;
+    jc*)
+      _p10k_host_label="jc"
+      _p10k_host_fg=180
+      ;;
+  esac
+  if (( EUID == 0 )); then
+    _p10k_host_label="root@${_p10k_host_label}"
+    _p10k_host_fg=196
+  fi
+  local _p10k_host_esc="${_p10k_host_label//\%/%%}"
+  local _p10k_host_prefix="%B%F{${_p10k_host_fg}}${_p10k_host_esc}%b"
+
   # Green prompt symbol if the last command succeeded.
   typeset -g POWERLEVEL9K_PROMPT_CHAR_OK_{VIINS,VICMD,VIVIS,VIOWR}_FOREGROUND=76
   # Red prompt symbol if the last command failed.
   typeset -g POWERLEVEL9K_PROMPT_CHAR_ERROR_{VIINS,VICMD,VIVIS,VIOWR}_FOREGROUND=196
-  # Default prompt symbol.
-  typeset -g POWERLEVEL9K_PROMPT_CHAR_{OK,ERROR}_VIINS_CONTENT_EXPANSION='❯'
+  # Default prompt symbol with host badge.
+  typeset -g POWERLEVEL9K_PROMPT_CHAR_OK_VIINS_CONTENT_EXPANSION="${_p10k_host_prefix}%F{76} ❯"
+  typeset -g POWERLEVEL9K_PROMPT_CHAR_ERROR_VIINS_CONTENT_EXPANSION="${_p10k_host_prefix}%F{196} ❯"
   # Prompt symbol in command vi mode.
-  typeset -g POWERLEVEL9K_PROMPT_CHAR_{OK,ERROR}_VICMD_CONTENT_EXPANSION='❮'
+  typeset -g POWERLEVEL9K_PROMPT_CHAR_OK_VICMD_CONTENT_EXPANSION="${_p10k_host_prefix}%F{76} ❮"
+  typeset -g POWERLEVEL9K_PROMPT_CHAR_ERROR_VICMD_CONTENT_EXPANSION="${_p10k_host_prefix}%F{196} ❮"
   # Prompt symbol in visual vi mode.
-  typeset -g POWERLEVEL9K_PROMPT_CHAR_{OK,ERROR}_VIVIS_CONTENT_EXPANSION='V'
+  typeset -g POWERLEVEL9K_PROMPT_CHAR_OK_VIVIS_CONTENT_EXPANSION="${_p10k_host_prefix}%F{76} V"
+  typeset -g POWERLEVEL9K_PROMPT_CHAR_ERROR_VIVIS_CONTENT_EXPANSION="${_p10k_host_prefix}%F{196} V"
   # Prompt symbol in overwrite vi mode.
-  typeset -g POWERLEVEL9K_PROMPT_CHAR_{OK,ERROR}_VIOWR_CONTENT_EXPANSION='▶'
+  typeset -g POWERLEVEL9K_PROMPT_CHAR_OK_VIOWR_CONTENT_EXPANSION="${_p10k_host_prefix}%F{76} ▶"
+  typeset -g POWERLEVEL9K_PROMPT_CHAR_ERROR_VIOWR_CONTENT_EXPANSION="${_p10k_host_prefix}%F{196} ▶"
   typeset -g POWERLEVEL9K_PROMPT_CHAR_OVERWRITE_STATE=true
   # No line terminator if prompt_char is the last segment.
   typeset -g POWERLEVEL9K_PROMPT_CHAR_LEFT_PROMPT_LAST_SEGMENT_END_SYMBOL=''

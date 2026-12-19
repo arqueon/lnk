@@ -15,6 +15,69 @@ if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]
   source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
 fi
 
+# Identificador corto y color por host para el prompt (Powerlevel10k, Starship, fallback) y pestañas de Kitty.
+# Limpia variables heredadas por SSH SendEnv antes de exportar la del host actual.
+unset ZSH_HOST_ROOT ZSH_HOST_CASA ZSH_HOST_OFI ZSH_HOST_LAPTOP ZSH_HOST_SINOPE ZSH_HOST_HERMES ZSH_HOST_STAR ZSH_HOST_ABDEL ZSH_HOST_OTHER
+typeset -g _zsh_raw_host="${HOST%%.*}"
+typeset -g _zsh_host_label="$_zsh_raw_host"
+typeset -gi _zsh_host_fg=180
+typeset -g _zsh_host_var="ZSH_HOST_OTHER"
+case "${_zsh_raw_host:l}" in
+  casa-cachyos|casa)
+    _zsh_host_label="casa"
+    _zsh_host_fg=39
+    _zsh_host_var="ZSH_HOST_CASA"
+    ;;
+  cachyos-ofi|ofi|oficina)
+    _zsh_host_label="ofi"
+    _zsh_host_fg=214
+    _zsh_host_var="ZSH_HOST_OFI"
+    ;;
+  ruben-laptop|laptop)
+    _zsh_host_label="laptop"
+    _zsh_host_fg=43
+    _zsh_host_var="ZSH_HOST_LAPTOP"
+    ;;
+  sinope)
+    if [[ "${USER:-}" == "hermes" ]]; then
+      _zsh_host_label="hermes"
+      _zsh_host_fg=209
+      _zsh_host_var="ZSH_HOST_HERMES"
+    else
+      _zsh_host_label="sinope"
+      _zsh_host_fg=141
+      _zsh_host_var="ZSH_HOST_SINOPE"
+    fi
+    ;;
+  star-lite)
+    _zsh_host_label="star-lite"
+    _zsh_host_fg=111
+    _zsh_host_var="ZSH_HOST_STAR"
+    ;;
+  star)
+    _zsh_host_label="star"
+    _zsh_host_fg=111
+    _zsh_host_var="ZSH_HOST_STAR"
+    ;;
+  abdel*)
+    _zsh_host_label="abdel"
+    _zsh_host_fg=149
+    _zsh_host_var="ZSH_HOST_ABDEL"
+    ;;
+  jc*)
+    _zsh_host_label="jc"
+    _zsh_host_fg=180
+    _zsh_host_var="ZSH_HOST_OTHER"
+    ;;
+esac
+if (( EUID == 0 )); then
+  _zsh_host_label="root@${_zsh_host_label}"
+  _zsh_host_fg=196
+  _zsh_host_var="ZSH_HOST_ROOT"
+fi
+typeset -gx "${_zsh_host_var}=${_zsh_host_label}"
+unset _zsh_raw_host _zsh_host_var
+
 # Configuracion privada opcional. Mantenerla fuera de lnk.
 [[ -r "$HOME/.config/zsh/private.zsh" ]] && source "$HOME/.config/zsh/private.zsh"
 
@@ -189,6 +252,21 @@ if (( _zsh_has_tty )) && [[ -o zle ]]; then
   print -n '\e[5 q'
   precmd_functions+=(_zsh_precmd_cursor)
   _zsh_precmd_cursor() { print -n '\e[5 q'; }
+
+  # Título de pestaña/ventana en Kitty con prefijo del host (sin interferir con paneles de Herdr).
+  if [[ "${TERM:-}" == "xterm-kitty" && -z "${HC_TERMINAL_ID:-}" ]]; then
+    if [[ " ${KITTY_SHELL_INTEGRATION:-} " != *" no-title "* ]]; then
+      KITTY_SHELL_INTEGRATION="${KITTY_SHELL_INTEGRATION:+$KITTY_SHELL_INTEGRATION }no-title"
+    fi
+    _zsh_kitty_precmd_title() {
+      builtin print -rn -- $'\e]2;'"${_zsh_host_label}: ${(%):-%(4~|…/%3~|%~)}"$'\a'
+    }
+    _zsh_kitty_preexec_title() {
+      builtin print -rn -- $'\e]2;'"${_zsh_host_label}: ${(V)1}"$'\a'
+    }
+    precmd_functions+=(_zsh_kitty_precmd_title)
+    preexec_functions+=(_zsh_kitty_preexec_title)
+  fi
 fi
 
 # Integraciones opcionales.
@@ -558,12 +636,14 @@ alias pna='plannotator annotate'
 
 # No se migran cb/cz/cf: sobrescribirian archivos que ahora gestiona lnk.
 
-# Prompt del shell: Powerlevel10k (con fallback a Starship si estuviera disponible).
+# Prompt del shell: Powerlevel10k (con fallback a Starship o prompt nativo con host).
 if [[ -r /usr/share/zsh-theme-powerlevel10k/powerlevel10k.zsh-theme ]]; then
   source /usr/share/zsh-theme-powerlevel10k/powerlevel10k.zsh-theme
   [[ -r "$HOME/.p10k.zsh" ]] && source "$HOME/.p10k.zsh"
 elif (( $+commands[starship] )); then
   eval "$(starship init zsh)"
+else
+  PROMPT="%B%F{cyan}%~%f%b"$'\n'"%B%F{${_zsh_host_fg}}${_zsh_host_label//\%/%%}%b%f %(?.%F{76}.%F{196})❯%f "
 fi
 
 # Debe cargarse al final para poder resaltar todos los widgets anteriores.

@@ -1,4 +1,4 @@
-# Starship prompt — Sobrio, Minimalista y Elegante
+# Starship prompt — Sobrio, Minimalista y Elegante (con identificador por host junto al cursor)
 # Docs: https://starship.rs/config/
 
 "$schema" = 'https://starship.rs/config-schema.json'
@@ -13,6 +13,15 @@ $git_branch\
 $git_status\
 $cmd_duration\
 $line_break\
+${env_var.ZSH_HOST_ROOT}\
+${env_var.ZSH_HOST_CASA}\
+${env_var.ZSH_HOST_OFI}\
+${env_var.ZSH_HOST_LAPTOP}\
+${env_var.ZSH_HOST_SINOPE}\
+${env_var.ZSH_HOST_HERMES}\
+${env_var.ZSH_HOST_STAR}\
+${env_var.ZSH_HOST_ABDEL}\
+${env_var.ZSH_HOST_OTHER}\
 $character"""
 
 # Ruta relativa limpia (azul/cian en negrita)
@@ -48,6 +57,43 @@ deleted = "✘"
 min_time = 3000
 style = "dimmed yellow"
 format = 'took [$duration]($style) '
+
+# Identificador coloreado por host antes del símbolo del cursor (paridad con Powerlevel10k en .p10k.zsh)
+[env_var.ZSH_HOST_ROOT]
+style = "bold #ef4444"
+format = "[$env_value]($style) "
+
+[env_var.ZSH_HOST_CASA]
+style = "bold #38bdf8"
+format = "[$env_value]($style) "
+
+[env_var.ZSH_HOST_OFI]
+style = "bold #f59e0b"
+format = "[$env_value]($style) "
+
+[env_var.ZSH_HOST_LAPTOP]
+style = "bold #2dd4bf"
+format = "[$env_value]($style) "
+
+[env_var.ZSH_HOST_SINOPE]
+style = "bold #a78bfa"
+format = "[$env_value]($style) "
+
+[env_var.ZSH_HOST_HERMES]
+style = "bold #fb923c"
+format = "[$env_value]($style) "
+
+[env_var.ZSH_HOST_STAR]
+style = "bold #93c5fd"
+format = "[$env_value]($style) "
+
+[env_var.ZSH_HOST_ABDEL]
+style = "bold #a3e635"
+format = "[$env_value]($style) "
+
+[env_var.ZSH_HOST_OTHER]
+style = "bold #e2c08d"
+format = "[$env_value]($style) "
 
 # Carácter del prompt en la segunda línea
 [character]
