@@ -15,6 +15,11 @@ Uso:
   trilium-tema-matugen hook          desde el post_hook de matugen (en segundo plano, con espera)
   trilium-tema-matugen push [--force] compone y sube ahora
   trilium-tema-matugen status        muestra estado local
+
+El hook no hace nada en un equipo sin Trilium de escritorio (abdel-home, por
+ejemplo, recibe este script con los dotfiles de lnk): así no pide a Agent Vault
+una contraseña que ahí no corresponde. Se fuerza con TRILIUM_MATUGEN_FORZAR=1 y
+se apaga en cualquier equipo creando ~/.config/trilium-matugen/desactivado.
 """
 import fcntl
 import hashlib
@@ -48,6 +53,7 @@ SERVERS = [
     os.environ.get("TRILIUM_MATUGEN_SERVER", "http://100.107.89.3:37840"),
 ]
 DEBOUNCE_S = 4
+OPT_OUT = HOME / ".config/trilium-matugen/desactivado"
 
 WIDGET_JS = """// Live-reloads Trilium theme/CSS notes when their content changes
 // (trilium-matugen-sync updates the note on every Dux palette change).
@@ -292,7 +298,19 @@ def push(force):
         return subprocess.run(cmd).returncode
 
 
+def usa_trilium():
+    """¿Este equipo tiene Trilium de escritorio? Sin él, el tema no sirve aquí."""
+    if OPT_OUT.exists():
+        return False
+    if os.environ.get("TRILIUM_MATUGEN_FORZAR") == "1":
+        return True
+    data = Path(os.environ.get("TRILIUM_DATA_DIR") or HOME / ".local/share/trilium-data")
+    return data.is_dir() or any(HOME.glob(".config/trilium-*/"))
+
+
 def hook():
+    if not usa_trilium():
+        return 0
     # Desacoplarse de matugen: no frenar el cambio de fondo.
     if os.fork():
         return 0
@@ -332,6 +350,9 @@ if __name__ == "__main__":
     if cmd == "hook":
         sys.exit(hook())
     if cmd == "push":
+        if not usa_trilium():
+            print("Este equipo no tiene Trilium de escritorio (o está desactivado); no subo nada.", file=sys.stderr)
+            sys.exit(0)
         sys.exit(push(force))
     if cmd == "_inner":
         push_inner(force)
