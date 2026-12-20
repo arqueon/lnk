@@ -10,3 +10,4 @@ AGENTS.md
 .local/bin/cca
 .config/herdr-app/mods/claude-accounts
 .config/niri/scripts/launch-claude-cuenta-menu.sh
+.local/bin/trilium-tema-matugen

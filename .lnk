@@ -100,7 +100,6 @@
 .local/bin/hermina-tui
 .local/bin/nas-btb-unlock
 .local/bin/restore-herdr-agents
-.local/bin/trilium-tema-matugen
 .local/bin/variety-favorite-shared
 .local/bin/variety-favorites-bootstrap
 .p10k.zsh
