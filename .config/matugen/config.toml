@@ -39,3 +39,11 @@ output_path = '~/.config/quarto/themes/matugen-light.scss'
 input_path = '~/.config/matugen/templates/trilium-theme.css'
 output_path = '~/.cache/trilium-matugen/colors.css'
 post_hook = '~/.local/bin/trilium-tema-matugen hook >/dev/null 2>&1 || true'
+
+[templates.orca_theme]
+input_path = '~/.config/matugen/templates/orca-theme.json'
+output_path = '~/.local/share/orca-dux-matugen/themes/dux-matugen.json'
+
+[templates.orca_terminal]
+input_path = '~/.config/matugen/templates/orca-terminal.json'
+output_path = '~/.local/share/orca-dux-matugen/terminal/dux-matugen.json'

@@ -25,6 +25,8 @@
 .config/matugen/templates/fuzzel-colors.ini
 .config/matugen/templates/herdr-app-theme.json
 .config/matugen/templates/herdr-config.toml
+.config/matugen/templates/orca-terminal.json
+.config/matugen/templates/orca-theme.json
 .config/matugen/templates/plannotator-theme.css
 .config/matugen/templates/quarto-matugen-dark.scss
 .config/matugen/templates/quarto-matugen-light.scss

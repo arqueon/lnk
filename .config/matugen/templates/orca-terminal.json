@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "mode": "{{mode}}",
+  "terminal": {
+    "foreground": "{{colors.on_surface.default.hex}}",
+    "background": "{{colors.background.default.hex}}",
+    "cursor": "{{colors.primary.default.hex}}",
+    "cursorAccent": "{{colors.on_primary.default.hex}}",
+    "selectionBackground": "{{colors.secondary_container.default.hex}}",
+    "selectionForeground": "{{colors.on_secondary_container.default.hex}}",
+    "black": "{{dank16term.color0.default.hex}}",
+    "red": "{{dank16term.color1.default.hex}}",
+    "green": "{{dank16term.color2.default.hex}}",
+    "yellow": "{{dank16term.color3.default.hex}}",
+    "blue": "{{dank16term.color4.default.hex}}",
+    "magenta": "{{dank16term.color5.default.hex}}",
+    "cyan": "{{dank16term.color6.default.hex}}",
+    "white": "{{dank16term.color7.default.hex}}",
+    "brightBlack": "{{dank16term.color8.default.hex}}",
+    "brightRed": "{{dank16term.color9.default.hex}}",
+    "brightGreen": "{{dank16term.color10.default.hex}}",
+    "brightYellow": "{{dank16term.color11.default.hex}}",
+    "brightBlue": "{{dank16term.color12.default.hex}}",
+    "brightMagenta": "{{dank16term.color13.default.hex}}",
+    "brightCyan": "{{dank16term.color14.default.hex}}",
+    "brightWhite": "{{dank16term.color15.default.hex}}"
+  }
+}
