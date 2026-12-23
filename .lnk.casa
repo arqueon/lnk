@@ -11,6 +11,7 @@
 .config/niri-mimeapps.list
 .config/niri/input.kdl
 .config/niri/output.kdl
+.config/niri/scripts/launch-browser-gpu-menu.sh
 .config/niri/scripts/launch-claude-cuenta-menu.sh
 .config/niri/scripts/run_firefox.sh
 .config/niri/user.kdl
