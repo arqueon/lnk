@@ -11,6 +11,16 @@
 
 CHROME_APP_EMAIL="${CHROME_APP_EMAIL:-arqueonautis@gmail.com}"
 
+# En equipos híbridos AMD iGPU + NVIDIA dGPU (p. ej. casa-cachyos, donde el
+# compositor corre en la iGPU), fijar Vulkan a AMD RADV evita fallos DMA-BUF en
+# WebGPU (powerPreference: high-performance elegiría la dGPU) y mantiene la
+# NVIDIA libre para IA/CUDA. Respeta overrides explícitos y nvidia-run.
+if [ -z "${VK_DRIVER_FILES:-}" ] && [ "${__NV_PRIME_RENDER_OFFLOAD:-0}" != "1" ] \
+    && [ -r /usr/share/vulkan/icd.d/radeon_icd.json ] \
+    && [ -r /usr/share/vulkan/icd.d/nvidia_icd.json ]; then
+    export VK_DRIVER_FILES=/usr/share/vulkan/icd.d/radeon_icd.json
+fi
+
 # Lista de binarios en orden de prioridad (primera instalada gana)
 versiones=(
     "google-chrome-canary"
