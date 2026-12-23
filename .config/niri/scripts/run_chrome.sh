@@ -21,6 +21,14 @@ if [ -z "${VK_DRIVER_FILES:-}" ] && [ "${__NV_PRIME_RENDER_OFFLOAD:-0}" != "1" ]
     export VK_DRIVER_FILES=/usr/share/vulkan/icd.d/radeon_icd.json
 fi
 
+# Flags gráficos para WebGPU sobre Vulkan en Linux (Disable EnableDrDc evita
+# DumpWithoutCrashing en WebGPUSwapBufferProvider y roturas de WebGL+Vulkan).
+gpu_flags=(
+    --enable-unsafe-webgpu
+    --enable-features=Vulkan
+    --disable-features=EnableDrDc
+)
+
 # Lista de binarios en orden de prioridad (primera instalada gana)
 versiones=(
     "google-chrome-canary"
@@ -74,7 +82,7 @@ for cromo in "${versiones[@]}"; do
                 notify-send -a niri "Chrome" "No encontré el perfil de $CHROME_APP_EMAIL en $cromo; abro con el último perfil usado." 2>/dev/null || true
             fi
         fi
-        exec "$cromo" --no-default-browser-check --new-window "${extra[@]}" "$@"
+        exec "$cromo" --no-default-browser-check --new-window "${gpu_flags[@]}" "${extra[@]}" "$@"
     fi
 done
 
