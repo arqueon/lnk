@@ -458,6 +458,21 @@ window-rule {
     open-on-workspace "agents2"
 }
 
+// @id=wr_1797702607682876388 @name=dev.duxlabs.edit
+window-rule {
+    match app-id="^dev.duxlabs.edit$"
+    open-focused true
+    default-column-width { proportion 0.4; }
+}
+
+// @id=wr_1798385856974856725 @name=orca-ide
+window-rule {
+    match app-id="^orca-ide$"
+    open-maximized true
+    open-focused true
+    open-on-workspace "agents2"
+}
+
 // @id=dms-window-opaque @name=DMS Window Opaque
 window-rule {
     match app-id="^(dev\\.duxlabs\\.shell|com\\.danklinux\\.dms)$"
