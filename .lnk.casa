@@ -18,8 +18,13 @@
 .config/niri/workspaces.kdl
 .config/satty/config.toml
 .config/tuios/config.d/hosts.toml
+.bin/agy
+.local/bin/agent-nvidia-env
 .local/bin/cca
 .local/bin/claude
 .local/bin/claude-cuenta
+.local/bin/codex
+.local/bin/gemini
+.local/bin/opencode
 .local/bin/trilium-tema-matugen
 AGENTS.md

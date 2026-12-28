@@ -30,6 +30,14 @@ find_real_claude() {
 
 REAL_CLAUDE="$(find_real_claude)"
 
+# Dirigir cargas GPU (Playwright/WebGL/Vulkan/Blender) lanzadas por Claude a la RTX 5070 Ti
+# (pisando cualquier 50_mesa.json heredado, p. ej. desde orca-agents), antes del retorno
+# temprano por CLAUDE_CONFIG_DIR que usa Orca.
+if [[ -r "$HOME/.local/bin/agent-nvidia-env" ]]; then
+  # shellcheck source=/dev/null
+  . "$HOME/.local/bin/agent-nvidia-env"
+fi
+
 # Si alguien ya fijó CLAUDE_CONFIG_DIR explícitamente (ej. openusage o prueba puntual), respetarlo.
 if [[ -n "${CLAUDE_CONFIG_DIR:-}" ]]; then
   exec "$REAL_CLAUDE" "$@"

@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Wrapper por-host (casa-cachyos) para que agy y sus subprocesos usen la RTX 5070 Ti.
+# Vive en ~/.bin (antes de ~/.local/bin en PATH) para que las auto-actualizaciones
+# del binario ~/.local/bin/agy no lo sobrescriban.
+set -euo pipefail
+if [[ -r "$HOME/.local/bin/agent-nvidia-env" ]]; then
+  # shellcheck source=/dev/null
+  . "$HOME/.local/bin/agent-nvidia-env"
+fi
+exec "$HOME/.local/bin/agy" "$@"

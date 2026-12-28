@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Wrapper por-host (casa-cachyos) para que opencode y sus subprocesos usen la RTX 5070 Ti.
+set -euo pipefail
+if [[ -r "$HOME/.local/bin/agent-nvidia-env" ]]; then
+  # shellcheck source=/dev/null
+  . "$HOME/.local/bin/agent-nvidia-env"
+fi
+exec "$HOME/.opencode/bin/opencode" "$@"
