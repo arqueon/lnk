@@ -1,0 +1,485 @@
+// DMS Window Rules - Managed by Dux Modular Shell
+// Do not edit manually - changes may be overwritten
+
+// @id=wr_1771867449453995758 @name=Zotero
+window-rule {
+    match app-id="^Zotero$" title="^Add-on Market$"
+    open-floating true
+}
+
+// @id=wr_1772038828212427152 @name=Zotero
+window-rule {
+    match app-id="^Zotero$" title="^Advanced Search$"
+    open-floating true
+}
+
+// @id=wr_1772420149968419301 @name=Zotero
+window-rule {
+    match app-id="^Zotero$" title="^Plugins Manager$"
+    open-floating true
+}
+
+// @id=wr_1772488017843494104 @name=chrome-hkhggnncdpfibdhinjiegagmopldibha-Default
+window-rule {
+    match app-id="^chrome-hkhggnncdpfibdhinjiegagmopldibha-Default$"
+    open-floating true
+    default-column-width { fixed 800; }
+    default-window-height { fixed 600; }
+}
+
+// @id=wr_1772743336626015926 @name=google-chrome
+window-rule {
+    match app-id="^google-chrome.*" title="^TickTick - Google Chrome"
+    open-floating true
+    default-column-width { fixed 800; }
+    default-window-height { fixed 600; }
+}
+
+// @id=wr_1773521530972997402 @name=Waydroid
+window-rule {
+    match app-id="^Waydroid$" title="^Waydroid$"
+    default-column-width { fixed 1200; }
+}
+
+// @id=wr_1773894090317609621 @name=system-config-printer
+window-rule {
+    match app-id="^system-config-printer$" title="^New Printer$"
+    open-floating true
+    default-column-width { fixed 800; }
+    default-window-height { fixed 700; }
+}
+
+// @id=wr_1774288769933739496 @name=Zettlr
+window-rule {
+    match app-id="^Zettlr$" title="^Export failed$"
+    open-floating true
+}
+
+// @id=wr_1774635042678692564 @name=chrome-ekhagklcjbdpajgpjgmbionohlpdbjgc-Default
+window-rule {
+    match title="^Zotero Item Selector$"
+    open-floating true
+}
+
+// @id=wr_1774973405464973961 @name=anytype
+window-rule {
+    match app-id="^anytype$"
+    open-maximized true
+    open-focused true
+    open-on-workspace "chat"
+}
+
+// @id=wr_1775179034580149688 @name=marktext
+window-rule {
+    match app-id="^marktext$"
+    default-column-width { proportion 0.55; }
+    tiled-state true
+}
+
+// @id=wr_1775502377014919279 @name=org.gnome.Nautilus
+window-rule {
+    match app-id="^org.gnome.Nautilus$"
+    default-column-width { proportion 0.55; }
+}
+
+// @id=wr_1776704106678402141 @name=org.gnome.Nautilus
+window-rule {
+    match app-id="^org.gnome.Nautilus$" title="^Open File$"
+    open-floating true
+}
+
+// @id=wr_1777154268565002168 @name=Zotero
+window-rule {
+    match app-id="^Zotero$" title="^Export…$"
+    open-floating true
+    default-column-width { fixed 420; }
+    default-window-height { fixed 360; }
+}
+
+// @id=wr_1777339002063557475 @name=Zotero
+window-rule {
+    match app-id="^Zotero$" title="Found Duplicate Items"
+    open-floating true
+    default-column-width { fixed 900; }
+    default-window-height { fixed 320; }
+}
+
+// @id=wr_1777510167576539465 @name=com.mitchellh.ghostty
+window-rule {
+    match app-id="^com.mitchellh.ghostty$"
+    opacity 0.98
+    default-column-width { proportion 0.5; }
+}
+
+// @id=wr_1781288322983390332 @name=Zotero
+window-rule {
+    match app-id="^Zotero$" title="^Import$"
+    open-floating true
+}
+
+// @id=wr_1781737214489559291 @name=org.kde.dolphin
+window-rule {
+    match app-id="^org.kde.dolphin$"
+    default-column-width { proportion 0.5; }
+}
+
+// @id=wr_1781740365569722770 @name=chrome-music.youtube.com__-Default
+window-rule {
+    match app-id="^chrome-music.youtube.com__-Default$"
+    default-column-width { proportion 0.5; }
+}
+
+// @id=wr_1781748240333403671 @name=GitHub Desktop
+window-rule {
+    match app-id="^GitHub Desktop$"
+    default-column-width { proportion 0.5; }
+}
+
+// @id=wr_1782266849440665575 @name=com.danklinux.dankcalendar
+window-rule {
+    match app-id="^com.danklinux.dankcalendar$"
+    open-on-output "HDMI-A-1"
+    open-on-workspace "chat"
+    default-column-width { proportion 0.65; }
+}
+
+// @id=wr_1782679683879423240 @name=chrome-localhost__-Default
+window-rule {
+    match app-id="^chrome-localhost__-Default$"
+    open-on-workspace "media"
+}
+
+// @id=wr_1782849734565559021 @name=com.danklinux.dankcalendar
+window-rule {
+    match app-id="^com.danklinux.dankcalendar$" title="^Event — Dank Calendar$"
+    open-focused true
+    default-column-width { fixed 1060; }
+    default-window-height { fixed 940; }
+}
+
+// @id=wr_1782939562991647973 @name=chrome-cinhimbnkkaeohfgghhklpknlkffjgod-Default
+window-rule {
+    match app-id="^chrome-cinhimbnkkaeohfgghhklpknlkffjgod-Default$" title="^YouTube Music$"
+    open-on-workspace "media"
+}
+
+// @id=wr_1782956237948831767 @name=org.kde.dolphin
+window-rule {
+    match app-id="^org.kde.dolphin$" title="^Progress Dialog — Dolphin$"
+    default-column-width { fixed 350; }
+}
+
+// @id=wr_1783185082670020499 @name=org.kde.dolphin
+window-rule {
+    match app-id="^org.kde.dolphin$"
+    open-on-workspace "files"
+}
+
+// @id=wr_1783185256560730602 @name=claude-desktop
+window-rule {
+    match app-id="^claude-desktop$"
+    open-on-workspace "agents"
+}
+
+// @id=wr_1783270148861981275 @name=antigravity-ide
+window-rule {
+    match app-id="^antigravity-ide$"
+    open-on-workspace "agents"
+}
+
+// @id=wr_1783270160044072826 @name=claude-desktop
+window-rule {
+    match app-id="^claude-desktop$"
+    open-on-workspace "agents2"
+}
+
+// @id=wr_1783272403140217784 @name=marktext
+window-rule {
+    match app-id="^marktext$"
+    default-column-width { proportion 0.4; }
+}
+
+// @id=wr_1783444389922880994 @name=perplexity
+window-rule {
+    match app-id="^perplexity$" title="^Perplexity$"
+    open-on-workspace "agents2"
+    default-column-width { proportion 0.6; }
+}
+
+// @id=wr_1783494801148678419 @name=mpv
+window-rule {
+    match app-id="^mpv$"
+    open-focused true
+    open-on-workspace "media"
+    default-column-width { proportion 0.7; }
+}
+
+// @id=wr_1783736816287518280 @name=thunar
+window-rule {
+    match app-id="^thunar$"
+    open-on-workspace "files"
+}
+
+// @id=wr_1783736878791257181 @name=org.gnome.Nautilus
+window-rule {
+    match app-id="^org.gnome.Nautilus$"
+    open-on-workspace "files"
+    tiled-state true
+}
+
+// @id=wr_1784083205685890401 @name=org.kde.dolphin
+window-rule {
+    match app-id="^org.kde.dolphin$" title="^Moving"
+    default-column-width { fixed 8000; }
+}
+
+// @id=wr_1784167222075686788 @name=org.kde.krusader
+window-rule {
+    match app-id="^org.kde.krusader$" title="^Moving — Krusader$"
+    default-column-width { fixed 800; }
+}
+
+// @id=wr_1784169652509514922 @name=org.kde.dolphin
+window-rule {
+    match app-id="^org.kde.dolphin$" title="^Copying"
+    default-column-width { fixed 800; }
+}
+
+// @id=wr_1784175247912231790 @name=org-jdownloader-update-launcher-JDLauncher
+window-rule {
+    match app-id="^org-jdownloader-update-launcher-JDLauncher$"
+    open-on-workspace "media"
+}
+
+// @id=wr_1784175563602187342 @name=org.kde.krusader
+window-rule {
+    match app-id="^org.kde.krusader$" title="^Warning — Krusader$"
+    default-column-width { fixed 800; }
+}
+
+// @id=wr_1784264579882330639 @name=org.kde.okular
+window-rule {
+    match app-id="^org.kde.okular$"
+    default-column-width { proportion 0.5; }
+}
+
+// @id=wr_1784744730515316892 @name=com.anthropic.Claude
+window-rule {
+    match app-id="^com.anthropic.Claude$" title="^Claude$"
+    open-maximized true
+    open-on-workspace "agents2"
+}
+
+// @id=wr_1785905519662024142 @name=opencode-desktop
+window-rule {
+    match app-id="^opencode-desktop$" title="^OpenCode$"
+    open-on-workspace "agents"
+}
+
+// @id=dms-floating-windows @name=DMS Floating Windows
+window-rule {
+    match app-id="^(dev\\.duxlabs\\.shell|com\\.danklinux\\.dms)$"
+    open-floating true
+}
+
+// @id=wr_1786514386925764430 @name=Hermes
+window-rule {
+    match app-id="^Hermes$" title="^Hermes$"
+    open-on-workspace "agents"
+}
+
+// @id=wr_1786905374335068802 @name=Virt-manager
+window-rule {
+    match app-id="^Virt-manager$" title="^win11 on QEMU/KVM$"
+    open-on-workspace "virt"
+}
+
+// @id=wr_1788118157932821536 @name=org.kde.krusader
+window-rule {
+    match app-id="^org.kde.krusader$" title="^Copying — Krusader$"
+    default-column-width { fixed 600; }
+}
+
+// @id=wr_1787947997165237211 @name=org.kde.dolphin
+window-rule {
+    match app-id="^org.kde.dolphin$" title="^Moving"
+    default-column-width { fixed 600; }
+}
+
+// @id=wr_1788631056348601990 @name=logseq
+window-rule {
+    match app-id="^logseq$"
+    open-maximized true
+    open-on-workspace "notes"
+}
+
+// @id=wr_1789932880197562729 @name=aonsoku
+window-rule {
+    match app-id="^aonsoku$"
+    open-on-workspace "media"
+}
+
+// @id=wr_1790225609032625048 @name=chrome-calendar.google.com__-Default
+window-rule {
+    match app-id="^chrome-calendar.google.com__-Default$"
+    default-column-width { proportion 0.7; }
+}
+
+// @id=wr_1790707961889347302 @name=chrome-mail.google.com__mail_-Default
+window-rule {
+    match app-id="^chrome-mail.google.com__mail_-Default$"
+    default-column-width { proportion 0.7; }
+}
+
+// @id=wr_1790708730471324912 @name=chrome-drive.google.com__-Default
+window-rule {
+    match app-id="^chrome-drive.google.com__-Default$"
+    default-column-width { proportion 0.7; }
+}
+
+// @id=wr_1791489296289878949 @name=chrome-tasks.arqueonautis.org__-Default
+window-rule {
+    match app-id="^chrome-tasks.arqueonautis.org__-Default$"
+    open-on-workspace "chat"
+    default-column-width { proportion 0.65; }
+}
+
+// @id=wr_1791825964265340138 @name=chrome-mail.google.com__mail_-Default
+window-rule {
+    match app-id="^chrome-mail.google.com__mail_-Default$" title="^Inbox - arqueonautis@gmail.com - Gmail$"
+    open-on-workspace "chat"
+    default-column-width { proportion 0.65; }
+}
+
+// @id=wr_1792421388682804009 @name=io.github.lgse.Strata
+window-rule {
+    match app-id="^io.github.lgse.Strata$"
+    open-maximized true
+    open-focused true
+    open-on-workspace "files"
+    default-column-width { proportion 0.65; }
+}
+
+// @id=wr_1792637874692148633 @name=org.arqueon.dankmail
+window-rule {
+    match app-id="^org.arqueon.dankmail$" title="^Dank Mail$"
+    open-on-workspace "chat"
+    default-column-width { proportion 0.7; }
+}
+
+// @id=wr_1792638387628098212 @name=chrome-classroom.google.com__-Default
+window-rule {
+    match app-id="^chrome-classroom.google.com__-Default$"
+    default-column-width { proportion 0.65; }
+}
+
+// @id=wr_1792868817018041869 @name=java-lang-Thread
+window-rule {
+    match app-id="^java-lang-Thread$"
+    open-on-workspace "media"
+    default-column-width { proportion 0.4; }
+}
+
+// @id=wr_1793456049613127691 @name=google-chrome-beta
+window-rule {
+    match app-id="^google-chrome-beta$" title="^Home - Classroom - Google Chrome$"
+    open-on-workspace "write"
+}
+
+// @id=wr_1793639586816356273 @name=beacon
+window-rule {
+    match app-id="^beacon$"
+    open-on-workspace "media"
+}
+
+// @id=wr_1793749240043508705 @name=herdr-app
+window-rule {
+    match app-id="^herdr-app$"
+    open-maximized true
+    open-focused true
+    open-on-workspace "agents"
+}
+
+// @id=wr_1794669430760053186 @name=org.arqueon.duxmail
+window-rule {
+    match app-id="^org.arqueon.duxmail$" title="^Dux Mail$"
+    open-on-workspace "chat"
+    default-column-width { proportion 0.65; }
+}
+
+// @id=wr_1794805478066305917 @name=dev.duxlabs.calendar
+window-rule {
+    match app-id="^dev.duxlabs.calendar$"
+    open-focused true
+    open-on-workspace "chat"
+    default-column-width { proportion 0.65; }
+}
+
+// @id=wr_1795013223626369998 @name=dev.duxlabs.files.chooser
+window-rule {
+    match app-id="^dev.duxlabs.files.chooser$"
+    open-floating true
+}
+
+// @id=wr_1795390687611633476 @name=chrome-droppedneedle.arqueonautis.org__-Default
+window-rule {
+    match app-id="^chrome-droppedneedle.arqueonautis.org__-Default$"
+    open-on-workspace "media"
+}
+
+// @id=wr_1795925831259479483 @name=bitwarden
+window-rule {
+    match app-id="^bitwarden$"
+    open-focused true
+    open-on-workspace "chat"
+    default-column-width { proportion 0.65; }
+}
+
+// @id=wr_1796507556529437205 @name=org.arqueon.duxmail
+window-rule {
+    match app-id="^org.arqueon.duxmail$"
+    open-on-workspace "chat"
+    default-column-width { proportion 0.8; }
+}
+
+// @id=wr_1796509994364788067 @name=dev.duxlabs.files
+window-rule {
+    match app-id="^dev.duxlabs.files$"
+    open-maximized true
+    open-focused true
+    open-on-workspace "files"
+}
+
+// @id=wr_1797214333514318082 @name=com.nousresearch.hermes
+window-rule {
+    match app-id="^com.nousresearch.hermes$"
+    open-maximized true
+    open-focused true
+    open-on-workspace "agents2"
+}
+
+// @id=wr_1797702607682876388 @name=dev.duxlabs.edit
+window-rule {
+    match app-id="^dev.duxlabs.edit$"
+    open-focused true
+    default-column-width { proportion 0.4; }
+}
+
+// @id=wr_1798385856974856725 @name=orca-ide
+window-rule {
+    match app-id="^orca-ide$"
+    open-maximized true
+    open-focused true
+    open-on-workspace "agents2"
+}
+
+// @id=dms-window-opaque @name=DMS Window Opaque
+window-rule {
+    match app-id="^(dev\\.duxlabs\\.shell|com\\.danklinux\\.dms)$"
+    opacity 1.00
+}
+
+layer-rule {
+    match namespace="^dms:niri-overview-spotlight$"
+    focus-on-type-in-overview true
+}

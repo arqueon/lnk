@@ -28,3 +28,4 @@
 .local/bin/opencode
 .local/bin/trilium-tema-matugen
 AGENTS.md
+.config/niri/dms/windowrules.kdl
