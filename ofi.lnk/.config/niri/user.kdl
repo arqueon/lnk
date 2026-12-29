@@ -42,6 +42,21 @@ spawn-sh-at-startup "exec ~/.config/niri/scripts/launch-trilium.sh"
 
 // ── Binds propios ──
 binds {
+    // niri 26.12
+    Mod {
+        release { toggle-overview; }
+    }
+    Control_R {
+        press   { spawn "~/.config/niri/scripts/whisperer-ptt.sh" "press"; }
+        release { spawn "~/.config/niri/scripts/whisperer-ptt.sh" "release"; }
+    }
+    Mod+Ctrl+Shift+Page_Down { move-column-to-new-workspace-below; }
+    Mod+Ctrl+Shift+Page_Up   { move-column-to-new-workspace-above; }
+    Ctrl+Alt+Tab       { focus-panel-next; }
+    Ctrl+Alt+Shift+Tab { focus-panel-previous; }
+    Mod+Ctrl+Alt+M { set-dynamic-cast-monitor; }
+    Mod+Ctrl+Alt+V { set-dynamic-cast-window; }
+    Mod+Ctrl+Alt+C { clear-dynamic-cast-target; }
     Mod+F1 { spawn "firefox"; }
     Mod+Shift+Return { spawn "/home/ruben/.local/bin/dfiles"; }  // ~/.local/bin no está en el PATH de niri
     Mod+Alt+F1 { spawn-sh "~/.config/niri/scripts/run_chrome.sh"; }
@@ -50,4 +65,14 @@ binds {
     Mod+Ctrl+X hotkey-overlay-title="Conexiones SSH (casa/oficina/laptop)" { spawn "~/.config/niri/scripts/launch-ssh-menu.sh"; }
     Mod+Shift+F5 hotkey-overlay-title="Sincronizar Palestina (Zettlr / Git)" { spawn "~/.config/niri/scripts/sync-palestina.sh"; }
     Mod+Ctrl+Shift+F10 hotkey-overlay-title="Desbloquear Broker Moodle de Hermes" { spawn "~/.config/niri/scripts/hermes-bw-moodle-unlock.sh"; }
+}
+
+// ── niri 26.12 ──
+window-rule {
+    match app-id="^agente-navegador$"
+    on-xdg-activate "set-urgent"
+}
+window-rule {
+    match app-id="(?i)^bitwarden"
+    block-out-from "screencast"
 }
