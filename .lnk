@@ -73,6 +73,7 @@
 .config/niri/scripts/run_chrome.sh
 .config/niri/scripts/run_stream.sh
 .config/niri/scripts/sync-homelab-services.py
+.config/niri/scripts/whisperer-ptt.sh
 .config/niri/startup.kdl
 .config/niri/user-common.kdl
 .config/niri/window-rules.kdl
