@@ -437,8 +437,9 @@ alias vpn-sinope-status='ssh sinope udg-vpn status'
 # Retraso ~2 s: bien para música, no para video. La TV debe estar encendida.
 tv-audio() {
   pactl get-default-sink > "${XDG_RUNTIME_DIR:-/tmp}/tv-audio.prev" 2>/dev/null
+  systemctl --user reset-failed tv-audio 2>/dev/null
   systemctl --user start tv-audio || return
-  local i; for i in {1..20}; do pactl list short sinks | grep -q $'\tdoubletake\t' && break; sleep 0.5; done
+  local i; for i in {1..50}; do pactl list short sinks | grep -q $'\tdoubletake\t' && break; sleep 0.5; done
   pactl set-default-sink doubletake && echo "Audio → TV (doubletake). Apagar: tv-audio-off" &&
     notify-send -i video-display "Audio enviado a la TV de la sala" "AirPlay, retraso ~2 s. Para volver: tv-audio-off"
 }

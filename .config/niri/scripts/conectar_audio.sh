@@ -137,8 +137,10 @@ if [ "$TARGET" = "tv" ]; then
         notify "Audio" "Este equipo no tiene el servicio tv-audio" critical dialog-error
         exit 1
     fi
+    systemctl --user reset-failed tv-audio.service 2>/dev/null || true # limpia el límite de reintentos
     systemctl --user start tv-audio.service
-    for _ in $(seq 1 30); do
+    # 25 s: la búsqueda por mDNS a veces falla a la primera y el servicio reintenta.
+    for _ in $(seq 1 50); do
         pactl list sinks short 2>/dev/null | grep -q $'\tdoubletake\t' && break
         sleep 0.5
     done
@@ -154,8 +156,9 @@ if [ "$TARGET" = "tv" ]; then
     exit 0
 fi
 
-# Cualquier otra salida libera la TV.
-if systemctl --user is-active --quiet tv-audio.service 2>/dev/null; then
+# Cualquier otra salida libera la TV. No usar «is-active»: entre reintentos el estado es «activating» y no se detendría.
+TV_STATE=$(systemctl --user show -P ActiveState tv-audio.service 2>/dev/null || true)
+if [ -n "$TV_STATE" ] && [ "$TV_STATE" != inactive ] && [ "$TV_STATE" != failed ]; then
     systemctl --user stop tv-audio.service
     notify "Audio de vuelta en este equipo" "Terminó el envío a la TV de la sala" normal video-display
 fi
