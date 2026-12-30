@@ -1,0 +1,16 @@
+[Desktop Entry]
+Name=Trilium Notes
+Comment=Build your personal knowledge base with Trilium Notes
+Keywords=Trillium;
+Exec=/home/ruben/.config/niri/scripts/launch-trilium.sh %U
+Icon=triliumnext
+Type=Application
+StartupNotify=true
+StartupWMClass=trilium
+Categories=Office;Utility;
+MimeType=x-scheme-handler/trilium;
+Actions=new-window;
+
+[Desktop Action new-window]
+Name=New Window
+Exec=/home/ruben/.config/niri/scripts/launch-trilium.sh %U

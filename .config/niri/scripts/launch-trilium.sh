@@ -38,6 +38,22 @@ run() {
   exec "$@"
 }
 
+# Tema de Dux: si este equipo tiene el complemento, arranca el script del paquete con un
+# `--require` más. Se parte del script instalado para no fijar aquí la versión de Electron ni
+# sus rutas; si una actualización cambia esa línea, no se toca nada y Trilium abre normal.
+DUX_THEME_JS="${HOME}/.config/trilium-matugen/dux-tema.js"
+run_with_dux_theme() {
+  local bin="$1" script patched
+  shift
+  [[ -r "${DUX_THEME_JS}" && ! -e "${HOME}/.config/trilium-matugen/desactivado" ]] || return 0
+  [[ "$(head -c 2 "${bin}" | tr -d '\0')" == '#!' ]] || return 0
+  script="$(<"${bin}")"
+  patched="${script/--require \"\$\{_APPDIR\}/--require \"\$\{DUX_THEME_JS\}\" --require \"\$\{_APPDIR\}}"
+  [[ "${patched}" != "${script}" ]] || return 0
+  export DUX_THEME_JS
+  run bash -c "${patched}" "${bin}" "$@"
+}
+
 if [[ -n "${app_path}" && -x "${app_path}" ]]; then
   run "${app_path}" "$@"
 fi
@@ -49,6 +65,7 @@ fi
 IFS=: read -r -a system_bins <<< "${TRILIUM_SYSTEM_BINS:-/usr/bin/triliumnext:/usr/bin/trilium:/opt/trilium/trilium:/opt/triliumnext/trilium}"
 for bin in "${system_bins[@]}"; do
   if [[ -x "${bin}" ]]; then
+    run_with_dux_theme "${bin}" "$@"
     run "${bin}" "$@"
   fi
 done

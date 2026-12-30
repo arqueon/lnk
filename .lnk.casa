@@ -6,9 +6,11 @@
 .agents/rules/navegador-agentes.md
 .agents/rules/plannotator-vobo.md
 .agents/rules/proyectos-y-repos.md
+.bin/agy
 .config/gtk-3.0/bookmarks
 .config/herdr-app/mods/claude-accounts
 .config/niri-mimeapps.list
+.config/niri/dms/windowrules.kdl
 .config/niri/input.kdl
 .config/niri/output.kdl
 .config/niri/scripts/launch-browser-gpu-menu.sh
@@ -17,8 +19,8 @@
 .config/niri/user.kdl
 .config/niri/workspaces.kdl
 .config/satty/config.toml
+.config/trilium-matugen/dux-tema.js
 .config/tuios/config.d/hosts.toml
-.bin/agy
 .local/bin/agent-nvidia-env
 .local/bin/cca
 .local/bin/claude
@@ -27,5 +29,5 @@
 .local/bin/gemini
 .local/bin/opencode
 .local/bin/trilium-tema-matugen
+.local/share/applications/triliumnext.desktop
 AGENTS.md
-.config/niri/dms/windowrules.kdl
