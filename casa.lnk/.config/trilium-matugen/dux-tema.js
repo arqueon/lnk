@@ -18,7 +18,7 @@ try {
     let lastLog = "";
 
     fs.mkdirSync(path.dirname(CSS), { recursive: true });
-    fs.writeFileSync(LOG, "");
+    if (fs.existsSync(LOG) && fs.statSync(LOG).size > 65536) fs.unlinkSync(LOG);
     const log = (msg) => {
         if (msg === lastLog) return;
         lastLog = msg;
