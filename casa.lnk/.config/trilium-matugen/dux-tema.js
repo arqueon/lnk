@@ -36,7 +36,7 @@ try {
             const others = document.adoptedStyleSheets.filter((s) => s !== dux.sheet);
             const present = others.length !== document.adoptedStyleSheets.length;
             if (on !== present) document.adoptedStyleSheets = on ? [...others, dux.sheet] : others;
-            return on;
+            return on && getComputedStyle(document.documentElement).getPropertyValue("--m3-primary").trim();
         };
         // Cambiar de tema en Opciones reemplaza los <link> del <head>.
         if (!dux.observer) {
@@ -53,8 +53,9 @@ try {
             if (wc.isDestroyed() || !isTrilium(wc.getURL())) return;
             const css = await fs.promises.readFile(CSS, "utf8");
             if (!css.trim()) return;
-            await wc.executeJavaScript(`(${inPage})(${JSON.stringify(css)})`);
-            log(`aplicado (${css.length} bytes)`);
+            const on = await wc.executeJavaScript(`(${inPage})(${JSON.stringify(css)})`);
+            // Al abrir, la página aún no sabe su tema: el observador lo activa después.
+            log(on ? `aplicado, --m3-primary ${on}` : "cargado; se activa si el tema elegido es dux-matugen-*");
             lastLog = "";
         } catch (e) {
             log(`error: ${e.message}`);
