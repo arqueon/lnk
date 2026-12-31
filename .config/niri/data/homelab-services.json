@@ -778,6 +778,15 @@
       "server": "nas-btb"
     },
     {
+      "name": "Stalwart · Correo",
+      "url": "https://mail-ts.potenciacomun.org/admin/",
+      "category": "Infraestructura",
+      "desc": "Panel de administración de potenciacomun.org (Tailscale)",
+      "icon": "󰇮",
+      "order": 79,
+      "server": "nas-btb"
+    },
+    {
       "name": "TrueNAS SCALE UI",
       "url": "https://100.95.27.14/",
       "category": "Infraestructura",

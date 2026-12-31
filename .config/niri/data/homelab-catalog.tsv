@@ -82,6 +82,7 @@
 󰌋	Vaultwarden BTB	https://vault.barbiestesteadoras.org/	Administración	nas-btb	activo	Gestor de contraseñas de organización
 󰦨	n8n BTB	https://automatizaciones.barbiestesteadoras.org/	Administración	nas-btb	activo	Automatizaciones e integraciones BTB
 󰂚	ntfy BTB	https://notify.barbiestesteadoras.org/	Administración	nas-btb	activo	Notificaciones centinela de NAS-BTB
+󰇮	Stalwart · Correo	https://mail-ts.potenciacomun.org/admin/	Administración	nas-btb	activo	Panel de administración de potenciacomun.org (Tailscale)
 󰒋	TrueNAS SCALE UI	https://100.95.27.14/	Administración	nas-btb	activo	Panel de administración TrueNAS (Tailscale)
 󱓞	Uptime Kuma	https://kuma.arqueonautis.org	Administración	sinope	activo	Disponibilidad sintética del Homelab
 󰄨	Umami	https://umami.arqueonautis.org/	Administración	nas-btb	activo	Visitas y descargas de los sitios web

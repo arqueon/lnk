@@ -566,6 +566,15 @@ SERVICE_METADATA = {
         "server": "nas-btb",
         "order": 78
     },
+    "mail-ts.potenciacomun.org": {
+        "name": "Stalwart · Correo",
+        "url": "https://mail-ts.potenciacomun.org/admin/",
+        "category": "Infraestructura",
+        "desc": "Panel de administración de potenciacomun.org (Tailscale)",
+        "icon": "󰇮",
+        "server": "nas-btb",
+        "order": 79
+    },
     "100.95.27.14": {
         "name": "TrueNAS SCALE UI",
         "category": "Infraestructura",

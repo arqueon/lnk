@@ -28,6 +28,7 @@
 󰈙	Ficha BTB	https://ficha.barbiestesteadoras.org/	Público	Fichas técnicas y registro
 󰈙	Informes BTB	https://informes.barbiestesteadoras.org/	Documentación	Informes de actividades y resultados
 󰆼	Muestreo BTB	https://muestreo.barbiestesteadoras.org/	Docencia	Registro de muestras y análisis
+󰇮	Stalwart · Correo	https://mail-ts.potenciacomun.org/admin/	Infraestructura	Panel de administración de potenciacomun.org (Tailscale)
 󰒋	TrueNAS SCALE UI	https://100.95.27.14/	Infraestructura	Panel de administración TrueNAS (Tailscale)
 󰄨	Umami	https://umami.arqueonautis.org/	Monitoreo	Visitas y descargas de los sitios web
 󰒋	TURN videollamadas	http://turn.barbiestesteadoras.org:3478	General	TURN de Nextcloud Talk (coturn en anytype-vps)
