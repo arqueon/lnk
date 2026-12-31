@@ -26,6 +26,14 @@ if [[ ! -f "$CATALOG" ]]; then
     exit 1
 fi
 
+# El catálogo opcional de este equipo queda fuera de lnk y de la sincronización.
+# Usa las mismas siete columnas que el catálogo generado.
+CATALOGS=("$CATALOG")
+LOCAL_CATALOG="$DATA_DIR/homelab-local.tsv"
+if [[ -f "$LOCAL_CATALOG" && -r "$LOCAL_CATALOG" ]]; then
+    CATALOGS=("$LOCAL_CATALOG" "$CATALOG")
+fi
+
 # Orden e iconos del primer nivel (las mismas categorías que escribe el sync)
 CATEGORIES=("Media|󰎈" "Descargas y *arr|󰇚" "Educación|󰑴" "Productividad|󰏫"
             "Agentes e IA|󰚩" "Hogar y finanzas|󰋜" "Sitios públicos|󰖟" "Administración|󰒓")
@@ -72,11 +80,11 @@ service_lines() {
         URL_MAP["$line"]="$url"
         STATUS_MAP["$line"]="$status"
         printf '%s\n' "$line"
-    done < "$CATALOG"
+    done < <(awk '1' "${CATALOGS[@]}")
 }
 
 count_where() {  # $1 columna, $2 valor
-    awk -F'\t' -v c="$1" -v v="$2" '!/^#/ && $c == v {n++} END {print n + 0}' "$CATALOG"
+    awk -F'\t' -v c="$1" -v v="$2" '!/^#/ && $c == v {n++} END {print n + 0}' "${CATALOGS[@]}"
 }
 
 open_url() {
