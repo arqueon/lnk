@@ -47,3 +47,7 @@ output_path = '~/.local/share/orca-dux-matugen/themes/dux-matugen.json'
 [templates.orca_terminal]
 input_path = '~/.config/matugen/templates/orca-terminal.json'
 output_path = '~/.local/share/orca-dux-matugen/terminal/dux-matugen.json'
+
+[templates.opencode_theme]
+input_path = '~/.config/matugen/templates/opencode-theme.json'
+output_path = '~/.config/opencode/themes/matugen.json'

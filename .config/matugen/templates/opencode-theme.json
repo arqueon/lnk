@@ -1,0 +1,390 @@
+{
+  "$schema": "https://opencode.ai/theme.json",
+  "base": {
+    "categorical": [
+      "blue",
+      "purple",
+      "green",
+      "orange",
+      "red"
+    ],
+    "text": {
+      "base": "$hue.neutral.200",
+      "muted": "$hue.neutral.400",
+      "action": {
+        "primary": {
+          "base": "$text.base",
+          "$disabled": "$hue.neutral.400",
+          "$focused": "$hue.neutral.800",
+          "$selected": "$hue.interactive.200"
+        },
+        "secondary": {
+          "base": "$text.muted",
+          "$hovered": "$text.base"
+        },
+        "destructive": {
+          "base": "$hue.neutral.800",
+          "$disabled": "$hue.neutral.400"
+        }
+      },
+      "formfield": {
+        "base": "$hue.neutral.200",
+        "$hovered": "$hue.interactive.200",
+        "$focused": "$hue.interactive.200",
+        "$pressed": "$hue.interactive.200",
+        "$disabled": "$hue.neutral.400",
+        "$selected": "$hue.interactive.200"
+      },
+      "feedback": {
+        "error": {
+          "base": "$hue.red.200"
+        },
+        "warning": {
+          "base": "$hue.orange.200"
+        },
+        "success": {
+          "base": "$hue.green.200"
+        },
+        "info": {
+          "base": "$hue.cyan.200"
+        }
+      }
+    },
+    "background": {
+      "base": "$hue.neutral.800",
+      "raised": {
+        "base": "$hue.neutral.700",
+        "high": "$hue.neutral.600",
+        "max": "$hue.neutral.500"
+      },
+      "action": {
+        "primary": {
+          "base": "transparent",
+          "$hovered": "$hue.neutral.700",
+          "$focused": "$hue.interactive.200",
+          "$selected": "transparent"
+        },
+        "secondary": {
+          "base": "transparent"
+        },
+        "destructive": {
+          "base": "$hue.red.200"
+        }
+      },
+      "formfield": {
+        "base": "$background.base"
+      },
+      "feedback": {
+        "error": {
+          "base": "$background.base"
+        },
+        "warning": {
+          "base": "$background.base"
+        },
+        "success": {
+          "base": "$background.base"
+        },
+        "info": {
+          "base": "$background.base"
+        }
+      }
+    },
+    "border": {
+      "base": "$hue.neutral.500"
+    },
+    "scrollbar": {
+      "base": "$hue.neutral.400"
+    },
+    "diff": {
+      "text": {
+        "added": "$hue.green.200",
+        "removed": "$hue.red.200",
+        "context": "$hue.neutral.400",
+        "hunkHeader": "$hue.neutral.400"
+      },
+      "background": {
+        "added": "$hue.green.900",
+        "removed": "$hue.red.900",
+        "context": "$hue.neutral.700"
+      },
+      "highlight": {
+        "added": "$hue.green.100",
+        "removed": "$hue.red.100"
+      },
+      "lineNumber": {
+        "text": "$hue.neutral.400",
+        "background": {
+          "added": "$hue.green.900",
+          "removed": "$hue.red.900"
+        }
+      }
+    },
+    "syntax": {
+      "comment": "$hue.neutral.400",
+      "keyword": "$hue.accent.200",
+      "function": "$hue.interactive.200",
+      "variable": "$hue.red.200",
+      "string": "$hue.green.200",
+      "number": "$hue.orange.200",
+      "type": "$hue.accent.300",
+      "operator": "$hue.cyan.200",
+      "punctuation": "$hue.neutral.200"
+    },
+    "markdown": {
+      "text": "$hue.neutral.200",
+      "heading": "$hue.accent.200",
+      "link": "$hue.interactive.200",
+      "linkText": "$hue.cyan.200",
+      "code": "$hue.green.200",
+      "blockQuote": "$hue.accent.300",
+      "emphasis": "$hue.accent.300",
+      "strong": "$hue.accent.200",
+      "horizontalRule": "$hue.neutral.400",
+      "listItem": "$hue.interactive.200",
+      "listEnumeration": "$hue.cyan.200",
+      "image": "$hue.interactive.200",
+      "imageText": "$hue.cyan.200",
+      "codeBlock": "$hue.neutral.200"
+    },
+    "@dialog": {
+      "background": {
+        "base": "$background.raised.base",
+        "action": {
+          "primary": {
+            "$hovered": "$background.raised.high"
+          }
+        }
+      }
+    }
+  },
+  "light": {
+    "hue": {
+      "gray": {
+        "100": "{{colors.on_surface.light.hex}}",
+        "200": "{{colors.on_surface.light.hex}}",
+        "300": "{{colors.on_surface_variant.light.hex}}",
+        "400": "{{colors.outline.light.hex}}",
+        "500": "{{colors.outline_variant.light.hex}}",
+        "600": "{{colors.surface_container_high.light.hex}}",
+        "700": "{{colors.surface_container_low.light.hex}}",
+        "800": "{{colors.surface.light.hex}}",
+        "900": "{{colors.surface_container_lowest.light.hex}}"
+      },
+      "red": {
+        "100": "{{colors.error.light.hex | set_lightness: 32}}",
+        "200": "{{colors.error.light.hex | set_lightness: 42}}",
+        "300": "{{colors.error.light.hex | set_lightness: 50}}",
+        "400": "{{colors.error.light.hex | set_lightness: 58}}",
+        "500": "{{colors.error.light.hex | set_lightness: 66}}",
+        "600": "{{colors.error.light.hex | set_lightness: 74}}",
+        "700": "{{colors.error.light.hex | set_lightness: 82}}",
+        "800": "{{colors.error.light.hex | set_lightness: 90}}",
+        "900": "{{colors.error.light.hex | set_lightness: 95}}"
+      },
+      "orange": {
+        "100": "{{colors.primary.light.hex | set_hue: 35 | set_saturation: 65 | set_lightness: 32}}",
+        "200": "{{colors.primary.light.hex | set_hue: 35 | set_saturation: 65 | set_lightness: 42}}",
+        "300": "{{colors.primary.light.hex | set_hue: 35 | set_saturation: 65 | set_lightness: 50}}",
+        "400": "{{colors.primary.light.hex | set_hue: 35 | set_saturation: 65 | set_lightness: 58}}",
+        "500": "{{colors.primary.light.hex | set_hue: 35 | set_saturation: 65 | set_lightness: 66}}",
+        "600": "{{colors.primary.light.hex | set_hue: 35 | set_saturation: 65 | set_lightness: 74}}",
+        "700": "{{colors.primary.light.hex | set_hue: 35 | set_saturation: 65 | set_lightness: 82}}",
+        "800": "{{colors.primary.light.hex | set_hue: 35 | set_saturation: 65 | set_lightness: 90}}",
+        "900": "{{colors.primary.light.hex | set_hue: 35 | set_saturation: 65 | set_lightness: 95}}"
+      },
+      "green": {
+        "100": "{{colors.primary.light.hex | set_hue: 145 | set_saturation: 55 | set_lightness: 32}}",
+        "200": "{{colors.primary.light.hex | set_hue: 145 | set_saturation: 55 | set_lightness: 42}}",
+        "300": "{{colors.primary.light.hex | set_hue: 145 | set_saturation: 55 | set_lightness: 50}}",
+        "400": "{{colors.primary.light.hex | set_hue: 145 | set_saturation: 55 | set_lightness: 58}}",
+        "500": "{{colors.primary.light.hex | set_hue: 145 | set_saturation: 55 | set_lightness: 66}}",
+        "600": "{{colors.primary.light.hex | set_hue: 145 | set_saturation: 55 | set_lightness: 74}}",
+        "700": "{{colors.primary.light.hex | set_hue: 145 | set_saturation: 55 | set_lightness: 82}}",
+        "800": "{{colors.primary.light.hex | set_hue: 145 | set_saturation: 55 | set_lightness: 90}}",
+        "900": "{{colors.primary.light.hex | set_hue: 145 | set_saturation: 55 | set_lightness: 95}}"
+      },
+      "cyan": {
+        "100": "{{colors.primary.light.hex | set_hue: 190 | set_saturation: 55 | set_lightness: 32}}",
+        "200": "{{colors.primary.light.hex | set_hue: 190 | set_saturation: 55 | set_lightness: 42}}",
+        "300": "{{colors.primary.light.hex | set_hue: 190 | set_saturation: 55 | set_lightness: 50}}",
+        "400": "{{colors.primary.light.hex | set_hue: 190 | set_saturation: 55 | set_lightness: 58}}",
+        "500": "{{colors.primary.light.hex | set_hue: 190 | set_saturation: 55 | set_lightness: 66}}",
+        "600": "{{colors.primary.light.hex | set_hue: 190 | set_saturation: 55 | set_lightness: 74}}",
+        "700": "{{colors.primary.light.hex | set_hue: 190 | set_saturation: 55 | set_lightness: 82}}",
+        "800": "{{colors.primary.light.hex | set_hue: 190 | set_saturation: 55 | set_lightness: 90}}",
+        "900": "{{colors.primary.light.hex | set_hue: 190 | set_saturation: 55 | set_lightness: 95}}"
+      },
+      "blue": {
+        "100": "{{colors.primary.light.hex | set_hue: 225 | set_saturation: 60 | set_lightness: 32}}",
+        "200": "{{colors.primary.light.hex | set_hue: 225 | set_saturation: 60 | set_lightness: 42}}",
+        "300": "{{colors.primary.light.hex | set_hue: 225 | set_saturation: 60 | set_lightness: 50}}",
+        "400": "{{colors.primary.light.hex | set_hue: 225 | set_saturation: 60 | set_lightness: 58}}",
+        "500": "{{colors.primary.light.hex | set_hue: 225 | set_saturation: 60 | set_lightness: 66}}",
+        "600": "{{colors.primary.light.hex | set_hue: 225 | set_saturation: 60 | set_lightness: 74}}",
+        "700": "{{colors.primary.light.hex | set_hue: 225 | set_saturation: 60 | set_lightness: 82}}",
+        "800": "{{colors.primary.light.hex | set_hue: 225 | set_saturation: 60 | set_lightness: 90}}",
+        "900": "{{colors.primary.light.hex | set_hue: 225 | set_saturation: 60 | set_lightness: 95}}"
+      },
+      "purple": {
+        "100": "{{colors.primary.light.hex | set_hue: 285 | set_saturation: 55 | set_lightness: 32}}",
+        "200": "{{colors.primary.light.hex | set_hue: 285 | set_saturation: 55 | set_lightness: 42}}",
+        "300": "{{colors.primary.light.hex | set_hue: 285 | set_saturation: 55 | set_lightness: 50}}",
+        "400": "{{colors.primary.light.hex | set_hue: 285 | set_saturation: 55 | set_lightness: 58}}",
+        "500": "{{colors.primary.light.hex | set_hue: 285 | set_saturation: 55 | set_lightness: 66}}",
+        "600": "{{colors.primary.light.hex | set_hue: 285 | set_saturation: 55 | set_lightness: 74}}",
+        "700": "{{colors.primary.light.hex | set_hue: 285 | set_saturation: 55 | set_lightness: 82}}",
+        "800": "{{colors.primary.light.hex | set_hue: 285 | set_saturation: 55 | set_lightness: 90}}",
+        "900": "{{colors.primary.light.hex | set_hue: 285 | set_saturation: 55 | set_lightness: 95}}"
+      },
+      "accent": {
+        "100": "{{colors.primary.light.hex | set_lightness: 32}}",
+        "200": "{{colors.primary.light.hex | set_lightness: 42}}",
+        "300": "{{colors.primary.light.hex | set_lightness: 50}}",
+        "400": "{{colors.primary.light.hex | set_lightness: 58}}",
+        "500": "{{colors.primary.light.hex | set_lightness: 66}}",
+        "600": "{{colors.primary.light.hex | set_lightness: 74}}",
+        "700": "{{colors.primary.light.hex | set_lightness: 82}}",
+        "800": "{{colors.primary.light.hex | set_lightness: 90}}",
+        "900": "{{colors.primary.light.hex | set_lightness: 95}}"
+      },
+      "interactive": {
+        "100": "{{colors.tertiary.light.hex | set_lightness: 32}}",
+        "200": "{{colors.tertiary.light.hex | set_lightness: 42}}",
+        "300": "{{colors.tertiary.light.hex | set_lightness: 50}}",
+        "400": "{{colors.tertiary.light.hex | set_lightness: 58}}",
+        "500": "{{colors.tertiary.light.hex | set_lightness: 66}}",
+        "600": "{{colors.tertiary.light.hex | set_lightness: 74}}",
+        "700": "{{colors.tertiary.light.hex | set_lightness: 82}}",
+        "800": "{{colors.tertiary.light.hex | set_lightness: 90}}",
+        "900": "{{colors.tertiary.light.hex | set_lightness: 95}}"
+      },
+      "neutral": "$hue.gray"
+    },
+    "categorical": [
+      "purple",
+      "orange",
+      "green",
+      "blue",
+      "red"
+    ],
+    "text": {
+      "action": {
+        "primary": {
+          "$focused": "$hue.neutral.900"
+        },
+        "destructive": {
+          "base": "$hue.neutral.900"
+        }
+      },
+      "feedback": {
+        "warning": {
+          "base": "$hue.accent.200"
+        }
+      }
+    }
+  },
+  "dark": {
+    "hue": {
+      "gray": {
+        "100": "{{colors.on_surface.dark.hex}}",
+        "200": "{{colors.on_surface.dark.hex}}",
+        "300": "{{colors.on_surface_variant.dark.hex}}",
+        "400": "{{colors.outline.dark.hex}}",
+        "500": "{{colors.outline_variant.dark.hex}}",
+        "600": "{{colors.surface_container_highest.dark.hex}}",
+        "700": "{{colors.surface_container_high.dark.hex}}",
+        "800": "{{colors.surface.dark.hex}}",
+        "900": "{{colors.surface_container_lowest.dark.hex}}"
+      },
+      "red": {
+        "100": "{{colors.error.dark.hex | set_lightness: 78}}",
+        "200": "{{colors.error.dark.hex | set_lightness: 68}}",
+        "300": "{{colors.error.dark.hex | set_lightness: 57}}",
+        "400": "{{colors.error.dark.hex | set_lightness: 47}}",
+        "500": "{{colors.error.dark.hex | set_lightness: 38}}",
+        "600": "{{colors.error.dark.hex | set_lightness: 30}}",
+        "700": "{{colors.error.dark.hex | set_lightness: 22}}",
+        "800": "{{colors.error.dark.hex | set_lightness: 14}}",
+        "900": "{{colors.error.dark.hex | set_lightness: 9}}"
+      },
+      "orange": {
+        "100": "{{colors.primary.dark.hex | set_hue: 35 | set_saturation: 65 | set_lightness: 78}}",
+        "200": "{{colors.primary.dark.hex | set_hue: 35 | set_saturation: 65 | set_lightness: 68}}",
+        "300": "{{colors.primary.dark.hex | set_hue: 35 | set_saturation: 65 | set_lightness: 57}}",
+        "400": "{{colors.primary.dark.hex | set_hue: 35 | set_saturation: 65 | set_lightness: 47}}",
+        "500": "{{colors.primary.dark.hex | set_hue: 35 | set_saturation: 65 | set_lightness: 38}}",
+        "600": "{{colors.primary.dark.hex | set_hue: 35 | set_saturation: 65 | set_lightness: 30}}",
+        "700": "{{colors.primary.dark.hex | set_hue: 35 | set_saturation: 65 | set_lightness: 22}}",
+        "800": "{{colors.primary.dark.hex | set_hue: 35 | set_saturation: 65 | set_lightness: 14}}",
+        "900": "{{colors.primary.dark.hex | set_hue: 35 | set_saturation: 65 | set_lightness: 9}}"
+      },
+      "green": {
+        "100": "{{colors.primary.dark.hex | set_hue: 145 | set_saturation: 55 | set_lightness: 78}}",
+        "200": "{{colors.primary.dark.hex | set_hue: 145 | set_saturation: 55 | set_lightness: 68}}",
+        "300": "{{colors.primary.dark.hex | set_hue: 145 | set_saturation: 55 | set_lightness: 57}}",
+        "400": "{{colors.primary.dark.hex | set_hue: 145 | set_saturation: 55 | set_lightness: 47}}",
+        "500": "{{colors.primary.dark.hex | set_hue: 145 | set_saturation: 55 | set_lightness: 38}}",
+        "600": "{{colors.primary.dark.hex | set_hue: 145 | set_saturation: 55 | set_lightness: 30}}",
+        "700": "{{colors.primary.dark.hex | set_hue: 145 | set_saturation: 55 | set_lightness: 22}}",
+        "800": "{{colors.primary.dark.hex | set_hue: 145 | set_saturation: 55 | set_lightness: 14}}",
+        "900": "{{colors.primary.dark.hex | set_hue: 145 | set_saturation: 55 | set_lightness: 9}}"
+      },
+      "cyan": {
+        "100": "{{colors.primary.dark.hex | set_hue: 190 | set_saturation: 55 | set_lightness: 78}}",
+        "200": "{{colors.primary.dark.hex | set_hue: 190 | set_saturation: 55 | set_lightness: 68}}",
+        "300": "{{colors.primary.dark.hex | set_hue: 190 | set_saturation: 55 | set_lightness: 57}}",
+        "400": "{{colors.primary.dark.hex | set_hue: 190 | set_saturation: 55 | set_lightness: 47}}",
+        "500": "{{colors.primary.dark.hex | set_hue: 190 | set_saturation: 55 | set_lightness: 38}}",
+        "600": "{{colors.primary.dark.hex | set_hue: 190 | set_saturation: 55 | set_lightness: 30}}",
+        "700": "{{colors.primary.dark.hex | set_hue: 190 | set_saturation: 55 | set_lightness: 22}}",
+        "800": "{{colors.primary.dark.hex | set_hue: 190 | set_saturation: 55 | set_lightness: 14}}",
+        "900": "{{colors.primary.dark.hex | set_hue: 190 | set_saturation: 55 | set_lightness: 9}}"
+      },
+      "blue": {
+        "100": "{{colors.primary.dark.hex | set_hue: 225 | set_saturation: 60 | set_lightness: 78}}",
+        "200": "{{colors.primary.dark.hex | set_hue: 225 | set_saturation: 60 | set_lightness: 68}}",
+        "300": "{{colors.primary.dark.hex | set_hue: 225 | set_saturation: 60 | set_lightness: 57}}",
+        "400": "{{colors.primary.dark.hex | set_hue: 225 | set_saturation: 60 | set_lightness: 47}}",
+        "500": "{{colors.primary.dark.hex | set_hue: 225 | set_saturation: 60 | set_lightness: 38}}",
+        "600": "{{colors.primary.dark.hex | set_hue: 225 | set_saturation: 60 | set_lightness: 30}}",
+        "700": "{{colors.primary.dark.hex | set_hue: 225 | set_saturation: 60 | set_lightness: 22}}",
+        "800": "{{colors.primary.dark.hex | set_hue: 225 | set_saturation: 60 | set_lightness: 14}}",
+        "900": "{{colors.primary.dark.hex | set_hue: 225 | set_saturation: 60 | set_lightness: 9}}"
+      },
+      "purple": {
+        "100": "{{colors.primary.dark.hex | set_hue: 285 | set_saturation: 55 | set_lightness: 78}}",
+        "200": "{{colors.primary.dark.hex | set_hue: 285 | set_saturation: 55 | set_lightness: 68}}",
+        "300": "{{colors.primary.dark.hex | set_hue: 285 | set_saturation: 55 | set_lightness: 57}}",
+        "400": "{{colors.primary.dark.hex | set_hue: 285 | set_saturation: 55 | set_lightness: 47}}",
+        "500": "{{colors.primary.dark.hex | set_hue: 285 | set_saturation: 55 | set_lightness: 38}}",
+        "600": "{{colors.primary.dark.hex | set_hue: 285 | set_saturation: 55 | set_lightness: 30}}",
+        "700": "{{colors.primary.dark.hex | set_hue: 285 | set_saturation: 55 | set_lightness: 22}}",
+        "800": "{{colors.primary.dark.hex | set_hue: 285 | set_saturation: 55 | set_lightness: 14}}",
+        "900": "{{colors.primary.dark.hex | set_hue: 285 | set_saturation: 55 | set_lightness: 9}}"
+      },
+      "accent": {
+        "100": "{{colors.primary.dark.hex | set_lightness: 78}}",
+        "200": "{{colors.primary.dark.hex | set_lightness: 68}}",
+        "300": "{{colors.primary.dark.hex | set_lightness: 57}}",
+        "400": "{{colors.primary.dark.hex | set_lightness: 47}}",
+        "500": "{{colors.primary.dark.hex | set_lightness: 38}}",
+        "600": "{{colors.primary.dark.hex | set_lightness: 30}}",
+        "700": "{{colors.primary.dark.hex | set_lightness: 22}}",
+        "800": "{{colors.primary.dark.hex | set_lightness: 14}}",
+        "900": "{{colors.primary.dark.hex | set_lightness: 9}}"
+      },
+      "interactive": {
+        "100": "{{colors.tertiary.dark.hex | set_lightness: 78}}",
+        "200": "{{colors.tertiary.dark.hex | set_lightness: 68}}",
+        "300": "{{colors.tertiary.dark.hex | set_lightness: 57}}",
+        "400": "{{colors.tertiary.dark.hex | set_lightness: 47}}",
+        "500": "{{colors.tertiary.dark.hex | set_lightness: 38}}",
+        "600": "{{colors.tertiary.dark.hex | set_lightness: 30}}",
+        "700": "{{colors.tertiary.dark.hex | set_lightness: 22}}",
+        "800": "{{colors.tertiary.dark.hex | set_lightness: 14}}",
+        "900": "{{colors.tertiary.dark.hex | set_lightness: 9}}"
+      },
+      "neutral": "$hue.gray"
+    }
+  }
+}
