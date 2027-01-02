@@ -103,7 +103,7 @@ No aplica a preguntas breves ni aclaraciones que caben en el chat.
 - Aviso del 18-nov-2026 con lo que cambió en FD, LIA y FI: `~/.config/lnk/.revision/aviso-sesiones-criterios-ui-2026-11-18.md`.
 
 <!-- sinope-browsers:start -->
-## Navegadores compartidos en `sinope` (CDP, desde 2026-12-13)
+## Navegadores compartidos en `sinope` (CDP) y `moli` CLI
 
 Todos los agentes comparten **4 navegadores Chrome persistentes** corriendo en el Bot Desktop XFCE de `sinope`, expuestos localmente en `127.0.0.1` mediante `sinope-browsers-tunnel.service` (`ssh -L`):
 - `http://127.0.0.1:9222` → `academicos` (`ruben.gsanchez@academicos.udg.mx`, Classroom / docencia, default de Hermes)
@@ -111,5 +111,7 @@ Todos los agentes comparten **4 navegadores Chrome persistentes** corriendo en e
 - `http://127.0.0.1:9227` → `arqueonautis` (`arqueonautis@gmail.com`, personal / homelab / Claude `personal`)
 - `http://127.0.0.1:9228` → `enlace` (`enlace.udgplus@udg.mx`, Coordinación de Enlace / Claude `udg2`)
 
-Conéctate vía CDP (`Playwright.connect_over_cdp`, `chrome-devtools --browserUrl http://127.0.0.1:<puerto>`, o HTTP/WS CDP). Abre pestaña temporal y ciérrala en `finally`; nunca cierres las ventanas base. Si un sitio pide login, 2FA o CAPTCHA, nunca pidas contraseñas por chat: avisa a Rubén con el enlace `https://sinope.tailf70cf8.ts.net:9119` (**Screen → Take Over**, o Hermes Desktop) indicando cuál de los 4 navegadores requiere sesión. Detalle completo: `~/.config/lnk/casa.lnk/.agents/rules/navegador-agentes.md`.
+Conéctate vía CDP (`Playwright.connect_over_cdp`, `chrome-devtools --browserUrl http://127.0.0.1:<puerto>`, o HTTP/WS CDP) para sitios con sesión de Rubén; abre pestaña temporal y ciérrala en `finally` (nunca cierres ventanas base). Si un sitio pide login, 2FA o CAPTCHA, nunca pidas contraseñas por chat: avisa a Rubén con `https://sinope.tailf70cf8.ts.net:9119` (**Screen → Take Over**, o Hermes Desktop) indicando qué navegador requiere sesión.
+
+Para leer sitios web públicos externos, páginas con JS (X, Reddit, SPAs), capturas/PDF o búsquedas sin abrir pestañas en `sinope`, todos los agentes pueden usar también **`moli`** (`~/.local/bin/moli`, skills `moli-webfetch`, `moli-websearch`, `moli-cdp-server`; p. ej. `moli fetch --dump markdown --wait done|domstable|networkidle "<url>"`). Si levantas `moli serve`, elige otro puerto libre (el `9222` por defecto ya lo ocupa el túnel `academicos`). Detalle completo: `~/.config/lnk/casa.lnk/.agents/rules/navegador-agentes.md`.
 <!-- sinope-browsers:end -->
